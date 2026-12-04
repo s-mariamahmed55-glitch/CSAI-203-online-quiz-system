@@ -1,16 +1,13 @@
 from flask import Blueprint, request, jsonify
 from werkzeug.security import generate_password_hash, check_password_hash
-from src.models import get_connection
+from .models import get_connection
 
 quiz_controller = Blueprint("quiz_controller", __name__)
 
 
 @quiz_controller.route("/register", methods=["POST"])
 def register():
-    data = request.get_json()
-
-    if not data:
-        return jsonify({"error": "Invalid data"}), 400
+    data = request.get_json(silent=True) or request.form
 
     name = data.get("name")
     email = data.get("email")
@@ -41,13 +38,13 @@ def register():
 
 @quiz_controller.route("/login", methods=["POST"])
 def login():
-    data = request.get_json()
-
-    if not data:
-        return jsonify({"error": "Invalid data"}), 400
+    data = request.get_json(silent=True) or request.form
 
     email = data.get("email")
     password = data.get("password")
+
+    if not email or not password:
+        return jsonify({"error": "Email and password are required"}), 400
 
     connection = get_connection()
     user = connection.execute(
@@ -66,7 +63,7 @@ def login():
     return jsonify({"error": "Invalid email or password"}), 401
 
 
-@quiz_controller.route("/quizzes", methods=["GET"])
+@quiz_controller.route("/api/quizzes", methods=["GET"])
 def get_quizzes():
     connection = get_connection()
 
@@ -99,9 +96,9 @@ def get_questions(quiz_id):
 
 @quiz_controller.route("/quizzes/<int:quiz_id>/submit", methods=["POST"])
 def submit_quiz(quiz_id):
-    data = request.get_json()
+    data = request.get_json(silent=True) or {}
 
-    if not data or not data.get("user_id"):
+    if not data.get("user_id"):
         return jsonify({"error": "User ID is required"}), 400
 
     answers = data.get("answers", {})
