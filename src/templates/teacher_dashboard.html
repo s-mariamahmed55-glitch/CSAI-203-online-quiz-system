@@ -4,89 +4,52 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Teacher Dashboard</title>
-
-    <style>
-        body {
-            font-family: Arial, sans-serif;
-            background: #f1f5f9;
-            margin: 0;
-            color: #1e293b;
-        }
-
-        header {
-            background: #1e3a8a;
-            color: white;
-            padding: 22px;
-            text-align: center;
-        }
-
-        main {
-            max-width: 700px;
-            margin: 35px auto;
-            padding: 20px;
-        }
-
-        .dashboard-card {
-            background: white;
-            padding: 22px;
-            margin-bottom: 20px;
-            border-radius: 10px;
-        }
-
-        input {
-            display: block;
-            width: 95%;
-            padding: 10px;
-            margin: 12px 0;
-            border: 1px solid #cbd5e1;
-            border-radius: 6px;
-        }
-
-        button {
-            background: #2563eb;
-            color: white;
-            padding: 11px 18px;
-            border: none;
-            border-radius: 6px;
-        }
-
-        a {
-            color: #2563eb;
-        }
-    </style>
 </head>
-
 <body>
 
-<header>
     <h1>Teacher Dashboard</h1>
-    <p>Manage and publish your quizzes</p>
-</header>
 
-<main>
+    <h2>Create New Quiz</h2>
 
-    <div class="dashboard-card">
-        <h2>Create New Quiz</h2>
-        <p>Prepare a quiz for your students.</p>
+    <form action="/teacher/quizzes" method="POST">
+        <label>Quiz Title:</label>
+        <input type="text" name="title" required>
 
-        <label for="quiz-title">Quiz Title</label>
-        <input type="text" id="quiz-title" placeholder="Enter quiz title">
+        <br><br>
 
-        <label for="quiz-duration">Quiz Duration (minutes)</label>
-        <input type="number" id="quiz-duration" value="30" min="1">
+        <label>Duration (minutes):</label>
+        <input type="number" name="duration" min="1" required>
 
-        <button type="button">Create Quiz</button>
-    </div>
+        <br><br>
 
-    <div class="dashboard-card">
-        <h2>Publish Quiz</h2>
-        <p>Make your quiz available to students.</p>
-        <button type="button">Publish Quiz</button>
-    </div>
+        <button type="submit">Create Quiz</button>
+    </form>
 
-    <a href="/">Back to Home</a>
+    <hr>
 
-</main>
+    <h2>All Quizzes</h2>
+
+    {% for quiz in quizzes %}
+        <div>
+            <h3>{{ quiz.title }}</h3>
+
+            <p>Duration: {{ quiz.duration }} minutes</p>
+
+            {% if quiz.published == 1 %}
+                <p>Published</p>
+            {% else %}
+                <p>Not Published</p>
+
+                <form action="/teacher/quizzes/{{ quiz.id }}/publish" method="POST">
+                    <button type="submit">Publish Quiz</button>
+                </form>
+            {% endif %}
+        </div>
+
+        <hr>
+    {% else %}
+        <p>No quizzes created yet.</p>
+    {% endfor %}
 
 </body>
 </html>
