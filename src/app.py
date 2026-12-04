@@ -1,6 +1,6 @@
 from flask import Flask, render_template
 from .controllers import quiz_controller
-from .models import initialize_database
+from .models import initialize_database, get_connection
 
 app = Flask(__name__, template_folder="templates")
 
@@ -31,7 +31,18 @@ def quizzes():
 
 @app.route("/teacher")
 def teacher_dashboard():
-    return render_template("teacher_dashboard.html")
+    connection = get_connection()
+
+    quizzes = connection.execute(
+        "SELECT id, title, duration, published FROM quizzes"
+    ).fetchall()
+
+    connection.close()
+
+    return render_template(
+        "teacher_dashboard.html",
+        quizzes=quizzes
+    )
 
 
 if __name__ == "__main__":
