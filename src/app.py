@@ -1,25 +1,33 @@
 from flask import Flask, render_template
-from controllers import quiz_bp
+from .controllers import quiz_controller
+from .models import initialize_database
 
 app = Flask(__name__, template_folder="templates")
 
-app.register_blueprint(quiz_bp)
+app.register_blueprint(quiz_controller)
+
+initialize_database()
+
 
 @app.route("/")
 def home():
     return render_template("index.html")
 
+
 @app.route("/login")
 def login():
     return render_template("login.html")
+
 
 @app.route("/register")
 def register():
     return render_template("register.html")
 
+
 @app.route("/quizzes")
 def quizzes():
     return render_template("quizzes.html")
+
 
 @app.route("/teacher")
 def teacher_dashboard():
