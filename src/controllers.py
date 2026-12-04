@@ -1,4 +1,4 @@
-from flask import Blueprint, request, jsonify
+from flask import Blueprint, request, jsonify, redirect, url_for
 from werkzeug.security import generate_password_hash, check_password_hash
 from .models import get_connection
 
@@ -132,3 +132,45 @@ def submit_quiz(quiz_id):
         "score": score,
         "total_questions": len(questions)
     })
+@quiz_controller.route("/teacher/quizzes", methods=["POST"])
+def create_quiz():
+    data = request.get_json(silent=True) or request.form
+
+    title = data.get("title")
+    duration = data.get("duration")
+
+    if not title or not duration:
+        return jsonify({"error": "Title and duration are required"}), 400
+
+    try:
+        duration = int(duration)
+        if duration <= 0:
+            return jsonify({"error": "Duration must be positive"}), 400
+    except ValueError:
+        return jsonify({"error": "Duration must be a number"}), 400
+
+    connection = get_connection()
+    connection.execute(
+        "INSERT INTO quizzes (title, duration) VALUES (?, ?)",
+        (title, duration)
+    )
+    connection.commit()
+    connection.close()
+
+    return redirect(url_for("teacher_dashboard"))
+
+
+@quiz_controller.route("/teacher/quizzes/<int:quiz_id>/publish", methods=["POST"])
+def publish_quiz(quiz_id):
+    connection = get_connection()
+
+    connection.execute(
+        "UPDATE quizzes SET published = 1 WHERE id = ?",
+        (quiz_id,)
+    )
+
+    connection.commit()
+    connection.close()
+
+    return redirect(url_for("teacher_dashboard"))
+
