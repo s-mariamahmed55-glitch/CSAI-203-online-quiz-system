@@ -26,7 +26,15 @@ def register():
 
 @app.route("/quizzes")
 def quizzes():
-    return render_template("quizzes.html")
+    connection = get_connection()
+
+    quizzes = connection.execute(
+        "SELECT id, title, duration FROM quizzes WHERE published = 1"
+    ).fetchall()
+
+    connection.close()
+
+    return render_template("quizzes.html", quizzes=quizzes)
 
 
 @app.route("/teacher")
@@ -39,10 +47,7 @@ def teacher_dashboard():
 
     connection.close()
 
-    return render_template(
-        "teacher_dashboard.html",
-        quizzes=quizzes
-    )
+    return render_template("teacher_dashboard.html", quizzes=quizzes)
 
 
 if __name__ == "__main__":
