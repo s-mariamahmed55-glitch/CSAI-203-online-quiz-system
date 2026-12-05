@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teacher Dashboard</title>
+</head>
+<body>
+
+    <h1>Teacher Dashboard</h1>
+
+    <h2>Create New Quiz</h2>
+
+    <form action="/teacher/quizzes" method="POST">
+        <label>Quiz Title:</label>
+        <input type="text" name="title" required>
+
+        <br><br>
+
+        <label>Duration (minutes):</label>
+        <input type="number" name="duration" min="1" required>
+
+        <br><br>
+
+        <button type="submit">Create Quiz</button>
+    </form>
+
+    <hr>
+
+    <h2>All Quizzes</h2>
+
+    {% for quiz in quizzes %}
+        <div>
+            <h3>{{ quiz.title }}</h3>
+
+            <p>Duration: {{ quiz.duration }} minutes</p>
+
+            {% if quiz.published == 1 %}
+                <p>Published</p>
+            {% else %}
+                <p>Not Published</p>
+
+                <form action="/teacher/quizzes/{{ quiz.id }}/publish" method="POST">
+                    <button type="submit">Publish Quiz</button>
+                </form>
+            {% endif %}
+        </div>
+
+        <hr>
+    {% else %}
+        <p>No quizzes created yet.</p>
+    {% endfor %}
+
+</body>
+</html>
