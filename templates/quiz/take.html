@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>{{ quiz.title }}</h2>
+<form method="post">
+  {% for question in questions %}
+    <fieldset>
+      <legend>{{ loop.index }}. {{ question.question_text }}</legend>
+      <label><input type="radio" name="question_{{ question.id }}" value="A"> A. {{ question.option_a }}</label>
+      <label><input type="radio" name="question_{{ question.id }}" value="B"> B. {{ question.option_b }}</label>
+      <label><input type="radio" name="question_{{ question.id }}" value="C"> C. {{ question.option_c }}</label>
+      <label><input type="radio" name="question_{{ question.id }}" value="D"> D. {{ question.option_d }}</label>
+    </fieldset>
+  {% endfor %}
+  <button type="submit">Submit Quiz</button>
+</form>
+{% endblock %}
