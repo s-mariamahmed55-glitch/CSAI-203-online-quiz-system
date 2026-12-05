@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Take Quiz{% endblock %}
+
+{% block content %}
+<h1>{{ attempt.title }}</h1>
+
+<div class="timer-box">
+    Time Remaining:
+    <strong id="timer">Loading...</strong>
+</div>
+
+<form method="POST" id="quiz-form">
+    {% for question in questions %}
+        <div class="quiz-card">
+            <h3>{{ loop.index }}. {{ question.question_text }}</h3>
+
+            <label>
+                <input type="radio" name="question_{{ question.id }}" value="A">
+                A. {{ question.option_a }}
+            </label>
+
+            <label>
+                <input type="radio" name="question_{{ question.id }}" value="B">
+                B. {{ question.option_b }}
+            </label>
+
+            <label>
+                <input type="radio" name="question_{{ question.id }}" value="C">
+                C. {{ question.option_c }}
+            </label>
+
+            <label>
+                <input type="radio" name="question_{{ question.id }}" value="D">
+                D. {{ question.option_d }}
+            </label>
+        </div>
+    {% endfor %}
+
+    <button type="submit">Submit Quiz</button>
+</form>
+
+<script src="{{ url_for('static', filename='js/timer.js') }}"></script>
+<script>
+startQuizTimer({{ seconds_left }});
+</script>
+{% endblock %}
