@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Student Dashboard{% endblock %}
+
+{% block content %}
+<h1>Student Dashboard</h1>
+<h2>Available Published Quizzes</h2>
+
+{% for quiz in quizzes %}
+    <div class="quiz-card">
+        <h3>{{ quiz.title }}</h3>
+        <p>{{ quiz.description }}</p>
+        <p>Duration: {{ quiz.duration }} minutes</p>
+        <p>Questions: {{ quiz.question_count }}</p>
+
+        <form method="POST"
+              action="{{ url_for('main.start_quiz', quiz_id=quiz.id) }}">
+            <button type="submit">Start Quiz</button>
+        </form>
+    </div>
+{% else %}
+    <p>No published quizzes are available.</p>
+{% endfor %}
+{% endblock %}
