@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h4>My Quizzes</h4>
+    <a href="{{ url_for('quiz.create_quiz') }}" class="btn btn-primary">+ Create New Quiz</a>
+</div>
+
+{% if quizzes %}
+    <div class="list-group">
+        {% for quiz in quizzes %}
+            <div class="list-group-item d-flex justify-content-between align-items-center">
+                <div>
+                    <h5 class="mb-1">{{ quiz.title }}</h5>
+                    <small class="text-muted">
+                        Duration: {{ quiz.duration_minutes }} mins | Questions: {{ quiz.questions|length }}
+                    </small>
+                </div>
+                <span class="badge bg-warning text-dark">{{ quiz.status }} (Unpublished)</span>
+            </div>
+        {% endfor %}
+    </div>
+{% else %}
+    <p class="text-muted">No quizzes created yet.</p>
+{% endif %}
+{% endblock %}
