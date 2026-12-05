@@ -26,3 +26,12 @@
 
 </body>
 </html>
+{% extends "base.html" %}
+{% block content %}
+<h2>Quiz Result</h2>
+<p><strong>Quiz title:</strong> {{ quiz.title }}</p>
+<p><strong>Number of questions:</strong> {{ attempt.question_count }}</p>
+<p><strong>Correct answers:</strong> {{ attempt.correct_answers }}</p>
+<p><strong>Total score:</strong> {{ attempt.score }} / {{ attempt.question_count }}</p>
+<p><a href="{{ url_for('quiz.list_quizzes') }}">Take another quiz</a></p>
+{% endblock %}

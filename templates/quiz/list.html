@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Available Quizzes</h2>
+<ul>
+  {% for quiz in quizzes %}
+    <li><a href="{{ url_for('quiz.take_quiz', quiz_id=quiz.id) }}">{{ quiz.title }}</a></li>
+  {% endfor %}
+</ul>
+{% endblock %}

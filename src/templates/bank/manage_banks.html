@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="row">
+    <div class="col-md-5">
+        <div class="card p-4 shadow-sm">
+            <h4>Create Question Bank</h4>
+            <form method="POST">
+                <div class="mb-3">
+                    <label class="form-label">Bank Title</label>
+                    <input type="text" name="title" class="form-control" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Description</label>
+                    <textarea name="description" class="form-control" rows="3"></textarea>
+                </div>
+                <button type="submit" class="btn btn-primary w-100">Create Bank</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-md-7">
+        <h4>My Question Banks</h4>
+        {% if banks %}
+            {% for bank in banks %}
+                <div class="card mb-3 p-3 shadow-sm">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h5 class="mb-1">{{ bank.title }}</h5>
+                            <p class="text-muted mb-1">{{ bank.description or 'No description' }}</p>
+                            <small class="text-secondary">Questions: {{ bank.questions|length }}</small>
+                        </div>
+                        <a href="{{ url_for('bank.add_question', bank_id=bank.bank_id) }}" class="btn btn-sm btn-outline-primary">
+                            Add Questions
+                        </a>
+                    </div>
+                </div>
+            {% endfor %}
+        {% else %}
+            <p class="text-muted">No question banks created yet.</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
