@@ -1,53 +1,33 @@
-from flask import Flask, render_template
-from .controllers import quiz_controller
-from .models import initialize_database, get_connection
-
-app = Flask(__name__, template_folder="templates")
-
-app.register_blueprint(quiz_controller)
-
-initialize_database()
+import os
+from flask import Flask
+from models import initialize_database
+from controllers import controller
 
 
-@app.route("/")
-def home():
-    return render_template("index.html")
+def create_app(test_config=None):
+    app = Flask(__name__)
+
+    app.config.update(
+        SECRET_KEY=os.environ.get(
+            "SECRET_KEY",
+            "development-key-change-before-deployment"
+        ),
+        TEACHER_REGISTRATION_CODE=os.environ.get(
+            "TEACHER_REGISTRATION_CODE",
+            "teacher-demo-203"
+        )
+    )
+
+    if test_config:
+        app.config.update(test_config)
+
+    initialize_database()
+    app.register_blueprint(controller)
+
+    return app
 
 
-@app.route("/login")
-def login():
-    return render_template("login.html")
-
-
-@app.route("/register")
-def register():
-    return render_template("register.html")
-
-
-@app.route("/quizzes")
-def quizzes():
-    connection = get_connection()
-
-    quizzes = connection.execute(
-        "SELECT id, title, duration FROM quizzes WHERE published = 1"
-    ).fetchall()
-
-    connection.close()
-
-    return render_template("quizzes.html", quizzes=quizzes)
-
-
-@app.route("/teacher")
-def teacher_dashboard():
-    connection = get_connection()
-
-    quizzes = connection.execute(
-        "SELECT id, title, duration, published FROM quizzes"
-    ).fetchall()
-
-    connection.close()
-
-    return render_template("teacher_dashboard.html", quizzes=quizzes)
+app = create_app()
 
 
 if __name__ == "__main__":
