@@ -1,0 +1,74 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>{{ attempt.title }}</title>
+
+    <script src="{{ url_for('static', filename='js/timer.js') }}" defer></script>
+</head>
+
+<body>
+
+    <h1>{{ attempt.title }}</h1>
+
+    <div>
+        <h3>Time Remaining:</h3>
+
+        <p id="timer"
+           data-seconds="{{ remaining_seconds }}">
+        </p>
+    </div>
+
+    <hr>
+
+    <div id="quiz-container"
+         data-attempt-id="{{ attempt.attempt_id }}">
+
+        {% for item in questions %}
+
+            <div class="question">
+
+                <h3>
+                    Question {{ loop.index }}:
+                    {{ item.question.question_text }}
+                </h3>
+
+                {% for option in item.options %}
+
+                    <label>
+                        <input
+                            type="radio"
+                            name="question_{{ item.question.question_id }}"
+                            value="{{ option.option_id }}"
+                            data-question-id="{{ item.question.question_id }}"
+                            {% if item.selected == option.option_id %}
+                                checked
+                            {% endif %}
+                        >
+
+                        {{ option.option_label }}.
+                        {{ option.option_text }}
+
+                    </label>
+
+                    <br>
+
+                {% endfor %}
+
+            </div>
+
+            <hr>
+
+        {% endfor %}
+
+    </div>
+
+    <button type="button" id="submit-button">
+        Submit Quiz
+    </button>
+
+</body>
+</html>
