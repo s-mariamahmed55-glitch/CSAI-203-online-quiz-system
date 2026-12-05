@@ -1,0 +1,11 @@
+body { font-family: Arial, sans-serif; margin: 0; background: #f4f6f8; }
+header { background: #1f4e79; color: white; padding: 18px; }
+header h1 { margin: 0; }
+header form { display: inline; }
+main { max-width: 720px; margin: 25px auto; padding: 25px; background: white; }
+form { display: grid; gap: 10px; max-width: 460px; }
+input, select, button { padding: 8px; font-size: 16px; }
+button { width: fit-content; background: #1f4e79; color: white; border: 0; cursor: pointer; }
+fieldset { display: grid; gap: 7px; margin-bottom: 14px; }
+.message { padding: 10px; background: #fff3cd; }
+a { color: #155a8a; }
