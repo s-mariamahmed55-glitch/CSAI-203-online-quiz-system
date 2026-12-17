@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="row">
+    <div class="col-md-7">
+        <div class="card p-4 shadow-sm">
+            <h4>Add Question to: {{ bank.title }}</h4>
+            <form method="POST">
+                <div class="mb-3">
+                    <label class="form-label">Question Text</label>
+                    <textarea name="question_text" class="form-control" rows="3" required></textarea>
+                </div>
+
+                <div class="mb-2">
+                    <label class="form-label">Option A</label>
+                    <input type="text" name="option_a" class="form-control" required>
+                </div>
+                <div class="mb-2">
+                    <label class="form-label">Option B</label>
+                    <input type="text" name="option_b" class="form-control" required>
+                </div>
+                <div class="mb-2">
+                    <label class="form-label">Option C</label>
+                    <input type="text" name="option_c" class="form-control" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Option D</label>
+                    <input type="text" name="option_d" class="form-control" required>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Correct Answer</label>
+                    <select name="correct_option" class="form-select" required>
+                        <option value="" disabled selected>Select correct option</option>
+                        <option value="A">Option A</option>
+                        <option value="B">Option B</option>
+                        <option value="C">Option C</option>
+                        <option value="D">Option D</option>
+                    </select>
+                </div>
+
+                <button type="submit" class="btn btn-success">Save Question</button>
+                <a href="{{ url_for('bank.manage_banks') }}" class="btn btn-secondary">Back to Banks</a>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-md-5">
+        <h5>Existing Questions ({{ bank.questions|length }})</h5>
+        <ul class="list-group">
+            {% for q in bank.questions %}
+                <li class="list-group-item">{{ q.question_text }}</li>
+            {% else %}
+                <li class="list-group-item text-muted">No questions in this bank yet.</li>
+            {% endfor %}
+        </ul>
+    </div>
+</div>
+{% endblock %}

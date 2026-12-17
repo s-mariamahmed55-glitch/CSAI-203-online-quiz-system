@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Manage Questions{% endblock %}
+
+{% block content %}
+<h1>Manage Questions: {{ quiz.title }}</h1>
+<p>Duration: {{ quiz.duration }} minutes</p>
+
+<div class="form-card">
+    <h2>Add Question</h2>
+
+    <form method="POST">
+        <label>Question</label>
+        <textarea name="question_text" required></textarea>
+
+        <label>Option A</label>
+        <input type="text" name="option_a" required>
+
+        <label>Option B</label>
+        <input type="text" name="option_b" required>
+
+        <label>Option C</label>
+        <input type="text" name="option_c" required>
+
+        <label>Option D</label>
+        <input type="text" name="option_d" required>
+
+        <label>Correct Answer</label>
+        <select name="correct_answer" required>
+            <option value="A">A</option>
+            <option value="B">B</option>
+            <option value="C">C</option>
+            <option value="D">D</option>
+        </select>
+
+        <button type="submit">Add Question</button>
+    </form>
+</div>
+
+<h2>Existing Questions</h2>
+
+{% for question in questions %}
+    <div class="quiz-card">
+        <p>{{ loop.index }}. {{ question.question_text }}</p>
+        <p>A: {{ question.option_a }}</p>
+        <p>B: {{ question.option_b }}</p>
+        <p>C: {{ question.option_c }}</p>
+        <p>D: {{ question.option_d }}</p>
+    </div>
+{% else %}
+    <p>No questions added yet.</p>
+{% endfor %}
+
+<a class="button secondary" href="{{ url_for('main.teacher_dashboard') }}">
+    Back to Dashboard
+</a>
+{% endblock %}

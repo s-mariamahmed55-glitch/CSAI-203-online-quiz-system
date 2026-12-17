@@ -1,0 +1,78 @@
+import sqlite3
+from pathlib import Path
+
+DATABASE = Path(__file__).with_name("quiz_system.db")
+
+
+def get_connection():
+    connection = sqlite3.connect(DATABASE)
+    connection.row_factory = sqlite3.Row
+    connection.execute("PRAGMA foreign_keys = ON")
+    return connection
+
+
+def initialize_database():
+    with get_connection() as db:
+        db.executescript("""
+        CREATE TABLE IF NOT EXISTS users (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT NOT NULL,
+            email TEXT UNIQUE NOT NULL,
+            password_hash TEXT NOT NULL,
+            role TEXT NOT NULL CHECK(role IN ('teacher', 'student'))
+        );
+
+        CREATE TABLE IF NOT EXISTS quizzes (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            teacher_id INTEGER NOT NULL,
+            title TEXT NOT NULL,
+            description TEXT,
+            duration INTEGER NOT NULL CHECK(duration > 0),
+            published INTEGER NOT NULL DEFAULT 0,
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY(teacher_id) REFERENCES users(id)
+        );
+
+        CREATE TABLE IF NOT EXISTS questions (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            quiz_id INTEGER NOT NULL,
+            question_text TEXT NOT NULL,
+            option_a TEXT NOT NULL,
+            option_b TEXT NOT NULL,
+            option_c TEXT NOT NULL,
+            option_d TEXT NOT NULL,
+            correct_answer TEXT NOT NULL
+                CHECK(correct_answer IN ('A','B','C','D')),
+            FOREIGN KEY(quiz_id) REFERENCES quizzes(id)
+                ON DELETE CASCADE
+        );
+
+        CREATE TABLE IF NOT EXISTS attempts (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER NOT NULL,
+            quiz_id INTEGER NOT NULL,
+            started_at TEXT NOT NULL,
+            submitted_at TEXT,
+            score INTEGER DEFAULT 0,
+            status TEXT NOT NULL DEFAULT 'in_progress'
+                CHECK(status IN ('in_progress','submitted','expired')),
+            FOREIGN KEY(user_id) REFERENCES users(id),
+            FOREIGN KEY(quiz_id) REFERENCES quizzes(id)
+        );
+        """)
+
+
+def fetch_one(query, values=()):
+    with get_connection() as db:
+        return db.execute(query, values).fetchone()
+
+
+def fetch_all(query, values=()):
+    with get_connection() as db:
+        return db.execute(query, values).fetchall()
+
+
+def execute(query, values=()):
+    with get_connection() as db:
+        cursor = db.execute(query, values)
+        return cursor.lastrowid
