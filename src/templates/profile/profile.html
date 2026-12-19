@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h2>My Profile</h2>
+
+<p><strong>Email:</strong> {{ user.email }}</p>
+<p><strong>Role:</strong> {{ user.role }}</p>
+
+<form method="POST" action="{{ url_for('profile.view_profile') }}">
+    <label for="name">Name:</label><br>
+    <input type="text" id="name" name="name" value="{{ user.name }}" required>
+    <br><br>
+    <button type="submit">Save Changes</button>
+</form>
+
+<p><a href="{{ url_for('profile.view_results') }}">View Results</a></p>
+{% endblock %}
