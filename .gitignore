@@ -3,3 +3,4 @@ __pycache__/
 quiz_system.db
 venv/
 .venv/
+.pytest_cache/

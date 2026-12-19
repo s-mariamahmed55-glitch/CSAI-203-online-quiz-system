@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+*.db
+.pytest_cache/
+.git/
+.gitignore
+.venv/
+venv/
+Dockerfile
+.dockerignore
+docs/
+README.md
+HOW-TO-RUN-AR.txt
