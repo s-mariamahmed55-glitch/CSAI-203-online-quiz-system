@@ -1,6 +1,6 @@
 import pytest
 import models
-from app import create_app
+from src.app import create_app
 
 
 @pytest.fixture
