@@ -10,6 +10,22 @@ from flask import abort
 student_bp = Blueprint("student", __name__)
 
 
+DURATION_OPTIONS = [
+    ("any", "Any duration"),
+    ("5", "5 minutes"),
+    ("10", "10 minutes"),
+    ("15", "15 minutes"),
+    ("30", "30+ minutes"),
+]
+
+DURATION_CONDITIONS = {
+    "5": "q.duration = ?",
+    "10": "q.duration = ?",
+    "15": "q.duration = ?",
+    "30": "q.duration >= ?",
+}
+
+
 def student_required(view):
     @wraps(view)
     def wrapped(*args, **kwargs):
@@ -39,32 +55,47 @@ def like_pattern(term):
 @student_required
 def dashboard():
     term = request.args.get("q", "").strip()
+    duration = request.args.get("duration", "any").strip()
+
+    if duration not in DURATION_CONDITIONS and duration != "any":
+        duration = "any"
+
+    duration_label = dict(DURATION_OPTIONS)[duration]
 
     db = get_connection()
     try:
-        base_query = """
+        query = """
             SELECT q.*, u.name AS teacher_name,
                    (SELECT COUNT(*) FROM questions
                     WHERE quiz_id = q.id) AS question_count
             FROM quizzes q
             JOIN users u ON u.id = q.teacher_id
             WHERE q.published = 1
+              AND q.bank_id IS NULL
         """
+        values = []
 
         if term:
-            quizzes = db.execute(
-                base_query + " AND q.title LIKE ? ESCAPE '\\' ORDER BY q.id DESC",
-                (like_pattern(term),)
-            ).fetchall()
-        else:
-            quizzes = db.execute(
-                base_query + " AND q.bank_id IS NULL ORDER BY q.id DESC"
-            ).fetchall()
+            query += " AND q.title LIKE ? ESCAPE '\\'"
+            values.append(like_pattern(term))
+
+        if duration in DURATION_CONDITIONS:
+            query += " AND " + DURATION_CONDITIONS[duration]
+            values.append(int(duration))
+
+        quizzes = db.execute(
+            query + " ORDER BY q.id DESC",
+            tuple(values)
+        ).fetchall()
 
         return render_template(
             "student_dashboard.html",
             quizzes=quizzes,
-            term=term
+            term=term,
+            duration=duration,
+            duration_label=duration_label,
+            duration_options=DURATION_OPTIONS,
+            filtered=bool(term or duration != "any")
         )
     finally:
         db.close()

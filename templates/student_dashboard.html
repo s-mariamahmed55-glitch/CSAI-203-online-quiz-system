@@ -21,13 +21,23 @@
 
 <div class="form-card">
     <form action="{{ url_for('student.dashboard') }}" method="GET">
-        <label>Search quizzes by title</label>
-        <input type="text" name="q" value="{{ term }}"
+        <label for="q">Search quizzes by title</label>
+        <input type="text" name="q" id="q" value="{{ term }}"
                placeholder="Type part of the quiz title">
+
+        <label for="duration">Duration</label>
+        <select name="duration" id="duration">
+            {% for value, label in duration_options %}
+                <option value="{{ value }}"
+                        {% if value == duration %}selected{% endif %}>
+                    {{ label }}
+                </option>
+            {% endfor %}
+        </select>
 
         <button type="submit">Search</button>
 
-        {% if term %}
+        {% if filtered %}
             <a class="button secondary" href="{{ url_for('student.dashboard') }}">
                 Show all
             </a>
@@ -37,6 +47,10 @@
 
 {% if term %}
     <p>Results for: <strong>{{ term }}</strong></p>
+{% endif %}
+
+{% if duration != "any" %}
+    <p>Filtered by duration: <strong>{{ duration_label }}</strong></p>
 {% endif %}
 
 {% for quiz in quizzes %}
@@ -64,7 +78,16 @@
 
     </div>
 {% else %}
-    {% if term %}
+    {% if term and duration != "any" %}
+        <div class="message">
+            No published quizzes match "{{ term }}" with a duration of
+            {{ duration_label }}.
+        </div>
+    {% elif duration != "any" %}
+        <div class="message">
+            No published quizzes have a duration of {{ duration_label }}.
+        </div>
+    {% elif term %}
         <div class="message">
             No published quizzes match "{{ term }}". Try another word.
         </div>
