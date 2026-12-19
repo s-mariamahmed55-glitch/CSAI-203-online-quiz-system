@@ -8,7 +8,7 @@ try:
 except ImportError:
     pass
 
-from models import initialize_database
+from models import initialize_database, close_db
 from controllers import register_controllers
 
 
@@ -31,6 +31,7 @@ def create_app(test_config=None):
 
     initialize_database()
     register_controllers(app)
+    app.teardown_appcontext(close_db)
 
     return app
 
