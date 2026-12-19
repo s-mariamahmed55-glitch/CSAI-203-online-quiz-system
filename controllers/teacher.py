@@ -1,9 +1,13 @@
 from functools import wraps
 
-from flask import Blueprint, render_template, request, redirect
+import csv
+import io
+
+from flask import Blueprint, Response, render_template, request, redirect
 from flask import url_for, flash, session
 
 from models import get_connection
+from repositories import RepositoryFactory
 
 from flask import abort
 
@@ -218,19 +222,51 @@ def publish_quiz(quiz_id):
 @teacher_bp.route("/quiz/<int:quiz_id>/report")
 @teacher_required
 def grade_report(quiz_id):
-    db = get_connection()
-    try:
-        quiz = db.execute("SELECT * FROM quizzes WHERE id = ? AND teacher_id = ?", (quiz_id, session["user_id"])).fetchone()
-        if quiz is None:
-            flash("Quiz not found.", "error")
-            return redirect(url_for("teacher.dashboard"))
-        attempts = db.execute("""SELECT u.name, a.score FROM attempts a JOIN users u ON u.id = a.user_id
-                                 WHERE a.quiz_id = ? AND a.status = 'submitted' ORDER BY u.name""", (quiz_id,)).fetchall()
-        distribution = db.execute("""SELECT score, COUNT(*) AS total FROM attempts WHERE quiz_id = ? AND status = 'submitted'
-                                     GROUP BY score ORDER BY score""", (quiz_id,)).fetchall()
-        return render_template("grade_report.html", quiz=quiz, attempts=attempts, distribution=distribution)
-    finally:
-        db.close()
+    quizzes = RepositoryFactory.get_repository("quiz")
+    quiz = quizzes.get_owned_by(quiz_id, session["user_id"])
+    if quiz is None:
+        flash("Quiz not found.", "error")
+        return redirect(url_for("teacher.dashboard"))
+
+    attempts = RepositoryFactory.get_repository("attempt")
+    return render_template(
+        "grade_report.html",
+        quiz=quiz,
+        attempts=attempts.get_grades_for_quiz(quiz_id),
+        distribution=attempts.get_score_distribution(quiz_id),
+    )
+
+
+@teacher_bp.route("/quiz/<int:quiz_id>/report/export")
+@teacher_bp.route("/quizzes/<int:quiz_id>/export-grades")
+@teacher_required
+def export_grade_report(quiz_id):
+    """Download this teacher's submitted grades as a CSV report."""
+    quiz = RepositoryFactory.get_repository("quiz").get_owned_by(
+        quiz_id, session["user_id"]
+    )
+    if quiz is None:
+        abort(404)
+
+    grades = RepositoryFactory.get_repository("attempt").get_grades_for_quiz(
+        quiz_id
+    )
+    output = io.StringIO(newline="")
+    writer = csv.writer(output)
+    writer.writerow(["Student Name", "Submitted Score", "Submitted At"])
+    writer.writerows(
+        (grade["name"], grade["score"], grade["submitted_at"])
+        for grade in grades
+    )
+    return Response(
+        output.getvalue(),
+        mimetype="text/csv",
+        headers={
+            "Content-Disposition": (
+                f"attachment; filename=quiz_{quiz_id}_grades.csv"
+            )
+        },
+    )
 
 @teacher_bp.route(
     "/quiz/<int:quiz_id>/attempt-limit",

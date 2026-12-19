@@ -4,6 +4,42 @@ The project uses SQLite. The file is `quiz_system.db` in the project folder,
 or whatever `DATABASE_PATH` points to. Tables are created automatically on
 startup by `models.initialize_database()`, so there is nothing to import by hand.
 
+## Repository access
+
+Controllers use `RepositoryFactory` for user authentication and teacher-owned
+grade reporting. `UserRepository`, `QuizRepository`, and `AttemptRepository`
+all call the shared `models.get_connection()` function, so they use the same
+configured SQLite database, application factory settings, migrations, and test
+fixtures. Repository queries are parameterized and close their connections.
+
+`AttemptRepository` reports only `submitted` attempts; active and expired
+attempts are deliberately excluded from the HTML report and CSV export.
+
+```mermaid
+classDiagram
+    class RepositoryFactory {
+        +get_repository(entity_type)
+    }
+    class UserRepository {
+        +create(name, email, password_hash, role)
+        +get_by_email(email)
+    }
+    class QuizRepository {
+        +get_by_id(quiz_id)
+        +get_owned_by(quiz_id, teacher_id)
+    }
+    class AttemptRepository {
+        +get_grades_for_quiz(quiz_id)
+        +get_score_distribution(quiz_id)
+    }
+    RepositoryFactory ..> UserRepository
+    RepositoryFactory ..> QuizRepository
+    RepositoryFactory ..> AttemptRepository
+    UserRepository ..> models.get_connection
+    QuizRepository ..> models.get_connection
+    AttemptRepository ..> models.get_connection
+```
+
 ## Tables
 
 ### users
@@ -74,4 +110,3 @@ question reusable: the same question can sit in a bank and in a quiz.
 
 `answers` is what makes a question "used": a question that students already
 answered cannot be deleted.
-

@@ -8,6 +8,8 @@ CSAI 203 course project — integrated Flask MVC application.
 - Teacher question banks, quiz creation, editing, publishing and deletion.
 - Student quizzes and bank assessments, timed attempts, answer saving and automatic grading.
 - Profiles, results, feedback and teacher grade reports.
+- Repository pattern for shared SQLite user, quiz and submitted-attempt access.
+- Teacher-owned grade-report CSV downloads (submitted attempts only).
 - Student quiz search by title on the student dashboard, published quizzes only (FR21).
 
 ## Technologies

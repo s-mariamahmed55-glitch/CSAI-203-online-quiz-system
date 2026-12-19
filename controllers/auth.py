@@ -2,7 +2,7 @@ from flask import Blueprint, render_template, request, redirect
 from flask import url_for, flash, session, current_app
 from werkzeug.security import generate_password_hash, check_password_hash
 
-from models import get_connection
+from repositories import RepositoryFactory
 
 auth_bp = Blueprint("auth", __name__)
 
@@ -42,32 +42,20 @@ def register():
                 flash("Invalid teacher registration code.", "error")
                 return redirect(url_for("auth.register"))
 
-        db = get_connection()
-        try:
-            existing = db.execute(
-                "SELECT id FROM users WHERE email = ?", (email,)
-            ).fetchone()
+        users = RepositoryFactory.get_repository("user")
+        existing = users.get_by_email(email)
 
-            if existing:
-                flash("This email is already registered.", "error")
-                return redirect(url_for("auth.register"))
+        if existing:
+            flash("This email is already registered.", "error")
+            return redirect(url_for("auth.register"))
 
-            password_hash = generate_password_hash(password)
+        password_hash = generate_password_hash(password)
 
-            db.execute(
-                """
-                INSERT INTO users (name, email, password_hash, role)
-                VALUES (?, ?, ?, ?)
-                """,
-                (name, email, password_hash, role)
-            )
-            db.commit()
+        users.create(name, email, password_hash, role)
 
-            flash("Account created successfully. Please log in.", "success")
-            return redirect(url_for("auth.login"))
+        flash("Account created successfully. Please log in.", "success")
+        return redirect(url_for("auth.login"))
 
-        finally:
-            db.close()
 
     return render_template("register.html")
 
@@ -78,28 +66,21 @@ def login():
         email = request.form.get("email", "").strip().lower()
         password = request.form.get("password", "")
 
-        db = get_connection()
-        try:
-            user = db.execute(
-                "SELECT * FROM users WHERE email = ?", (email,)
-            ).fetchone()
+        users = RepositoryFactory.get_repository("user")
+        user = users.get_by_email(email)
 
-            if user and check_password_hash(
-                user["password_hash"], password
-            ):
-                session.clear()
-                session["user_id"] = user["id"]
-                session["name"] = user["name"]
-                session["role"] = user["role"]
+        if user and check_password_hash(user["password_hash"], password):
+            session.clear()
+            session["user_id"] = user["id"]
+            session["name"] = user["name"]
+            session["role"] = user["role"]
 
-                if user["role"] == "teacher":
-                    return redirect(url_for("teacher.dashboard"))
+            if user["role"] == "teacher":
+                return redirect(url_for("teacher.dashboard"))
 
-                return redirect(url_for("student.dashboard"))
+            return redirect(url_for("student.dashboard"))
 
-            flash("Incorrect email or password.", "error")
-        finally:
-            db.close()
+        flash("Incorrect email or password.", "error")
 
     return render_template("login.html")
 
