@@ -1,7 +1,8 @@
 class Quiz:
-    def __init__(self, id, title):
+    def __init__(self, id, title, instructor_id=None):
         self.id = id
         self.title = title
+        self.instructor_id = instructor_id
 
 
 class Question:

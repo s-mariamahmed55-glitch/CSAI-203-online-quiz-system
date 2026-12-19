@@ -301,3 +301,51 @@ def submit_quiz(attempt_id):
             attempt_id=attempt_id
         )
     })
+
+
+import csv
+import io
+from flask import Response
+from repositories.quiz_repository import QuizRepository
+from repositories.attempt_repository import AttemptRepository
+
+
+@quiz_bp.route("/quizzes/<int:quiz_id>/export-grades")
+def export_grades(quiz_id):
+    user_id = session.get("user_id")
+    user_role = session.get("role")
+    if not user_id:
+        abort(401)
+
+    if (user_role or "").lower() != "instructor":
+        abort(403)
+
+    quiz_repo = QuizRepository()
+    quiz = quiz_repo.get_by_id(quiz_id)
+    if not quiz:
+        abort(404)
+
+    if quiz.instructor_id is not None and quiz.instructor_id != user_id:
+        abort(403)
+
+    attempt_repo = AttemptRepository()
+    grades = attempt_repo.get_grades_for_quiz(quiz_id)
+
+    output = io.StringIO()
+    writer = csv.writer(output)
+    writer.writerow(["Student Name", "Submitted Score", "Correct Answers", "Question Count"])
+    for row in grades:
+        writer.writerow([
+            row["student_name"],
+            row["score"],
+            row["correct_answers"],
+            row["question_count"],
+        ])
+
+    return Response(
+        output.getvalue(),
+        mimetype="text/csv",
+        headers={
+            "Content-Disposition": f"attachment; filename=quiz_{quiz_id}_grades.csv"
+        },
+    )
