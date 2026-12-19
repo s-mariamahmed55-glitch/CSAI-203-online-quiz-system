@@ -37,8 +37,7 @@ def get_owned_quiz(quiz_id):
     """, (quiz_id, session["user_id"])).fetchone()
 
 
-@edit_bp.route("/question-banks/<int:bank_id>/edit",
-               methods=["GET", "POST"])
+@edit_bp.route("/question-banks/<int:bank_id>/edit", methods=["GET", "POST"])
 def edit_question_bank(bank_id):
 
     check_instructor()
@@ -84,9 +83,7 @@ def edit_question_bank(bank_id):
         bank=bank
     )
 
-
-@edit_bp.route("/quizzes/<int:quiz_id>/edit",
-               methods=["GET", "POST"])
+@edit_bp.route("/quizzes/<int:quiz_id>/edit", methods=["GET", "POST"])
 def edit_quiz(quiz_id):
 
     check_instructor()
@@ -147,8 +144,7 @@ def edit_quiz(quiz_id):
 
 
 
-@edit_bp.route("/questions/<int:question_id>/edit",
-               methods=["GET", "POST"])
+@edit_bp.route("/questions/<int:question_id>/edit", methods=["GET", "POST"])
 def edit_question(question_id):
 
     check_instructor()

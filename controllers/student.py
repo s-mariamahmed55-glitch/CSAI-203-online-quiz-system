@@ -58,6 +58,10 @@ def dashboard():
             quizzes = db.execute(
                 base_query + " ORDER BY q.id DESC"
             ).fetchall()
+            WHERE q.published = 1 AND q.bank_id IS NULL
+            ORDER BY q.id DESC
+            """
+        ).fetchall()
 
         return render_template(
             "student_dashboard.html",

@@ -75,6 +75,7 @@ def initialize_database():
         );
 
         CREATE TABLE IF NOT EXISTS attempts (
+            feedback TEXT,
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             user_id INTEGER NOT NULL,
             quiz_id INTEGER NOT NULL,
@@ -97,6 +98,48 @@ def initialize_database():
             FOREIGN KEY(question_id) REFERENCES questions(id)
         );
         """)
+        columns = [
+            row["name"]
+            for row in db.execute(
+                "PRAGMA table_info(attempts)"
+            ).fetchall()
+        ]
+
+        if "feedback" not in columns:
+            db.execute(
+                "ALTER TABLE attempts ADD COLUMN feedback TEXT"
+            )
+
+        migrations = {
+            "quizzes": {
+                "bank_id": "INTEGER",
+                "assessment_student_id": "INTEGER"
+            },
+            "question_banks": {
+                "available": "INTEGER NOT NULL DEFAULT 0",
+                "duration": "INTEGER NOT NULL DEFAULT 15"
+            },
+            "attempts": {
+                "feedback": "TEXT"
+            }
+        }
+
+        for table, fields in migrations.items():
+            columns = {
+                row["name"]
+                for row in db.execute(
+                    f"PRAGMA table_info({table})"
+                ).fetchall()
+            }
+
+            for column, definition in fields.items():
+                if column not in columns:
+                    db.execute(
+                        f"ALTER TABLE {table} "
+                        f"ADD COLUMN {column} {definition}"
+                    )
+
+        db.commit()
 
 
 def fetch_one(query, values=()):
@@ -113,3 +156,19 @@ def execute(query, values=()):
     with get_connection() as db:
         cursor = db.execute(query, values)
         return cursor.lastrowid
+
+from flask import g
+
+
+def get_db():
+    if "db" not in g:
+        g.db = get_connection()
+
+    return g.db
+
+
+def close_db(error=None):
+    db = g.pop("db", None)
+
+    if db is not None:
+        db.close()

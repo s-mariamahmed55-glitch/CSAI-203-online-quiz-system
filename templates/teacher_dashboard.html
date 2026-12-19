@@ -29,11 +29,13 @@
 
         <p>Duration: {{ quiz.duration }} minutes</p>
         <p>Questions: {{ quiz.question_count }}</p>
+        <a href="{{ url_for('teacher.grade_report', quiz_id=quiz.id) }}">View grade report</a>
 
         {% if quiz.published == 1 %}
             <p>Published - visible to students</p>
         {% else %}
             <p>Not published</p>
+            <a class="button" href="{{ url_for('edit.edit_quiz', quiz_id=quiz.id) }}">Edit quiz</a>
 
             <a class="button" href="{{ url_for('teacher.manage_questions', quiz_id=quiz.id) }}">
                 Add questions

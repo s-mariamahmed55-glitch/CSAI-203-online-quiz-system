@@ -1,4 +1,4 @@
-# Database schema and seed data
+# Database schema
 
 The project uses SQLite. The file is `quiz_system.db` in the project folder,
 or whatever `DATABASE_PATH` points to. Tables are created automatically on
@@ -75,26 +75,3 @@ question reusable: the same question can sit in a bank and in a quiz.
 `answers` is what makes a question "used": a question that students already
 answered cannot be deleted.
 
-## Ownership rules (FR12)
-
-- A quiz belongs to the teacher in `quizzes.teacher_id`.
-- A question bank belongs to the teacher in `question_banks.owner_id`.
-- A question belongs to the teacher who owns its quiz, or to the teacher who
-  owns a bank it sits in.
-- Deletion is refused with a message when the row belongs to someone else.
-- Deleting a quiz also deletes its questions, its bank links, its attempts and
-  the answers inside those attempts.
-- Deleting a question is refused when a student already answered it, or when it
-  is also used by another teacher's bank.
-- Deleting a bank deletes the questions that lived only in that bank.
-
-## Seed data
-
-`python seed.py` fills an empty database with:
-
-- a teacher account: `teacher@example.com` / `pass1234`
-- a question bank "Python Basics Bank" with 2 questions
-- a published quiz "Python Basics Quiz" (10 minutes, 2 questions)
-
-It does nothing if the database already contains users. To start over, delete
-`quiz_system.db` and run `python app.py` again.
