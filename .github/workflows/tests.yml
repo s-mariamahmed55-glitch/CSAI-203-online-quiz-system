@@ -3,20 +3,33 @@ name: Tests and Docker
 on:
   push:
   pull_request:
+  workflow_dispatch:
 
 jobs:
   test-and-build:
     runs-on: ubuntu-latest
+
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+
       - name: Install dependencies
         run: pip install -r requirements.txt
+
       - name: Run tests
-        run: python -m pytest -v -p no:cacheprovider
+        run: python -m pytest tests -v
+
       - name: Build Docker image
         run: docker build -t quiz-system .
-      - name: Verify Docker image starts
-        run: docker run --rm quiz-system python -c "from app import app; assert app.test_client().get('/login').status_code == 200"
+
+      - name: Verify Docker container
+        run: |
+          docker run -d --name quiz-system -p 5000:5000 quiz-system
+          curl --retry 10 --retry-connrefused --retry-delay 2 --fail http://localhost:5000/login
+
+      - name: Stop container
+        if: always()
+        run: docker rm -f quiz-system
