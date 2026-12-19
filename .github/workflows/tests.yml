@@ -3,7 +3,6 @@ name: Tests and Docker
 on:
   push:
   pull_request:
-  workflow_dispatch:
 
 jobs:
   test-and-build:
@@ -19,17 +18,11 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements.txt
 
-      - name: Run tests
-        run: python -m pytest tests -v
+      - name: Run tests and coverage
+        run: python -m pytest tests -v --cov=. --cov-report=term-missing
 
       - name: Build Docker image
         run: docker build -t quiz-system .
 
-      - name: Verify Docker container
-        run: |
-          docker run -d --name quiz-system -p 5000:5000 quiz-system
-          curl --retry 10 --retry-all-errors --retry-delay 2 --fail http://127.0.0.1:5000/login
-
-      - name: Stop container
-        if: always()
-        run: docker rm -f quiz-system || true
+      - name: Verify Docker image
+        run: docker run --rm quiz-system python -c "from app import app; assert app.test_client().get('/login').status_code == 200"

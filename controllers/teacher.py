@@ -5,6 +5,8 @@ from flask import url_for, flash, session
 
 from models import get_connection
 
+from flask import abort
+
 teacher_bp = Blueprint("teacher", __name__)
 
 
@@ -227,5 +229,53 @@ def grade_report(quiz_id):
         distribution = db.execute("""SELECT score, COUNT(*) AS total FROM attempts WHERE quiz_id = ? AND status = 'submitted'
                                      GROUP BY score ORDER BY score""", (quiz_id,)).fetchall()
         return render_template("grade_report.html", quiz=quiz, attempts=attempts, distribution=distribution)
+    finally:
+        db.close()
+
+@teacher_bp.route(
+    "/quiz/<int:quiz_id>/attempt-limit",
+    methods=["POST"]
+)
+@teacher_required
+def set_attempt_limit(quiz_id):
+    db = get_connection()
+
+    try:
+        quiz = db.execute("""
+            SELECT * FROM quizzes
+            WHERE id = ? AND teacher_id = ?
+            AND bank_id IS NULL
+        """, (quiz_id, session["user_id"])).fetchone()
+
+        if quiz is None:
+            abort(404)
+
+        value = request.form.get("attempt_limit", "").strip()
+
+        if value == "":
+            limit = None
+        else:
+            try:
+                limit = int(value)
+
+                if limit <= 0:
+                    raise ValueError
+
+            except ValueError:
+                flash("Enter a positive attempt limit.", "error")
+                return redirect(url_for("teacher.dashboard"))
+
+        db.execute("""
+            UPDATE quizzes
+            SET attempt_limit = ?
+            WHERE id = ? AND teacher_id = ?
+        """, (limit, quiz_id, session["user_id"]))
+
+        db.commit()
+
+        flash("Attempt limit updated.", "success")
+
+        return redirect(url_for("teacher.dashboard"))
+
     finally:
         db.close()

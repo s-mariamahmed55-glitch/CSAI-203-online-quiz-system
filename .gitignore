@@ -4,3 +4,9 @@ quiz_system.db
 venv/
 .venv/
 .pytest_cache/
+.coverage
+htmlcov/
+coverage.xml
+venv/
+__pycache__/
+.pytest_cache/

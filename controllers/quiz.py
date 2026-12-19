@@ -8,6 +8,9 @@ from flask import url_for, flash, session, jsonify
 
 from models import get_connection
 
+from patterns.singleton import GradingService
+from patterns.strategy import MultipleChoiceStrategy
+
 quiz_bp = Blueprint("quiz", __name__)
 
 
@@ -54,10 +57,31 @@ def save_answer(db, attempt_id, question_id, selected):
 
 
 def grade_attempt(db, attempt_id):
-    score = db.execute("""SELECT COUNT(*) FROM answers a JOIN questions q ON q.id = a.question_id
-                          WHERE a.attempt_id = ? AND a.selected_option = q.correct_answer""", (attempt_id,)).fetchone()[0]
-    db.execute("UPDATE attempts SET submitted_at = ?, score = ?, status = 'submitted' WHERE id = ? AND status = 'in_progress'",
-               (datetime.now().isoformat(timespec="seconds"), score, attempt_id))
+    answers = db.execute("""
+        SELECT q.correct_answer, a.selected_option
+        FROM attempts t
+        JOIN questions q ON q.quiz_id = t.quiz_id
+        LEFT JOIN answers a
+            ON a.question_id = q.id
+            AND a.attempt_id = t.id
+        WHERE t.id = ?
+    """, (attempt_id,)).fetchall()
+
+    score = GradingService().grade(
+        answers,
+        MultipleChoiceStrategy()
+    )
+
+    db.execute("""
+        UPDATE attempts
+        SET submitted_at = ?, score = ?, status = 'submitted'
+        WHERE id = ? AND status = 'in_progress'
+    """, (
+        datetime.now().isoformat(timespec="seconds"),
+        score,
+        attempt_id
+    ))
+
     db.commit()
     return score
 
@@ -116,6 +140,22 @@ def start_quiz(quiz_id):
         active = db.execute("SELECT id FROM attempts WHERE user_id = ? AND quiz_id = ? AND status = 'in_progress' ORDER BY id DESC LIMIT 1", (session["user_id"], quiz_id)).fetchone()
         if active:
             return redirect(url_for("quiz.take_quiz", attempt_id=active["id"]))
+        completed_attempts = db.execute("""
+            SELECT COUNT(*) FROM attempts
+            WHERE user_id = ?
+            AND quiz_id = ?
+            AND status IN ('submitted', 'expired')
+        """, (
+            session["user_id"],
+            quiz_id
+        )).fetchone()[0]
+
+        if (
+            quiz["attempt_limit"] is not None
+            and completed_attempts >= quiz["attempt_limit"]
+        ):
+            flash("You have reached the attempt limit.", "error")
+            return redirect(url_for("student.dashboard"))
         started_at = datetime.now().isoformat(timespec="seconds")
 
         cursor = db.execute(
