@@ -150,11 +150,6 @@ def delete_question(question_id):
             )
             return redirect(url_for("teacher.dashboard"))
 
-        published = db.execute("SELECT 1 FROM quizzes WHERE id = ? AND published = 1", (question["quiz_id"],)).fetchone()
-        if published:
-            flash("Published quiz questions cannot be deleted.", "error")
-            return redirect(url_for("teacher.dashboard"))
-
         quiz_id = question["quiz_id"]
 
         db.execute(
@@ -217,6 +212,7 @@ def delete_bank(bank_id):
             (bank_id,)
         )
 
+        # a question that was only in this bank goes with it
         for question_id in question_ids:
             still_used = db.execute(
                 """

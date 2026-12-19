@@ -1,5 +1,4 @@
 import os
-import threading
 
 from flask import Flask
 
@@ -9,9 +8,8 @@ try:
 except ImportError:
     pass
 
-from models import initialize_database, close_db
+from models import initialize_database
 from controllers import register_controllers
-from routes.edit import edit_bp
 
 
 def create_app(test_config=None):
@@ -33,8 +31,6 @@ def create_app(test_config=None):
 
     initialize_database()
     register_controllers(app)
-    app.register_blueprint(edit_bp)
-    app.teardown_appcontext(close_db)
 
     return app
 
@@ -43,10 +39,8 @@ app = create_app()
 
 
 if __name__ == "__main__":
-    from controllers.quiz import start_expiry_worker
-    stop_event = threading.Event()
-    start_expiry_worker(stop_event)
-    try:
-        app.run(host=os.environ.get("HOST", "127.0.0.1"), port=int(os.environ.get("PORT", "5000")), debug=False)
-    finally:
-        stop_event.set()
+    app.run(
+        host=os.environ.get("HOST", "127.0.0.1"),
+        port=int(os.environ.get("PORT", "5000")),
+        debug=os.environ.get("FLASK_DEBUG", "1") == "1"
+    )

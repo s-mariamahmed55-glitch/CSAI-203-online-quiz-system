@@ -29,13 +29,6 @@
         {% endif %}
 
         <p>Questions: {{ bank.question_count }}</p>
-        {% if bank.available %}<p>Available to students</p>{% else %}
-        <form action="{{ url_for('banks.make_available', bank_id=bank.id) }}" method="POST">
-            <label>Assessment duration (minutes)</label><input type="number" name="duration" min="1" value="15" required>
-            <button type="submit">Make available</button>
-        </form>
-        {% endif %}
-        <a class="button" href="{{ url_for('edit.edit_question_bank', bank_id=bank.id) }}">Edit Bank</a>
 
         <form action="{{ url_for('deletions.delete_bank', bank_id=bank.id) }}"
               method="POST"
@@ -49,7 +42,6 @@
             <div class="bank-question">
                 <p>{{ loop.index }}. {{ question.question_text }}
                    (correct: {{ question.correct_answer }})</p>
-                <a href="{{ url_for('edit.edit_question', question_id=question.id) }}">Edit Question</a>
                 <form action="{{ url_for('deletions.delete_question', question_id=question.id) }}"
                       method="POST"
                       onsubmit="return confirm('Delete this question?');">

@@ -46,7 +46,6 @@
         <p>C: {{ question.option_c }}</p>
         <p>D: {{ question.option_d }}</p>
         <p>Correct: {{ question.correct_answer }}</p>
-        <a href="{{ url_for('edit.edit_question', question_id=question.id) }}">Edit Question</a>
 
         <form action="{{ url_for('deletions.delete_question', question_id=question.id) }}"
               method="POST"

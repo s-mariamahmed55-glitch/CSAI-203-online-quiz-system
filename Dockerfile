@@ -12,6 +12,7 @@ COPY . .
 
 ENV HOST=0.0.0.0 \
     PORT=5000 \
+    FLASK_DEBUG=0 \
     DATABASE_PATH=/app/data/quiz_system.db
 
 RUN mkdir -p /app/data

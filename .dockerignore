@@ -11,8 +11,3 @@ Dockerfile
 docs/
 README.md
 HOW-TO-RUN-AR.txt
-main-submission
-*.zip
-
-.env
-.git

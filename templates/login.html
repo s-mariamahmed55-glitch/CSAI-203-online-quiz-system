@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{ "Teacher Login" if request.args.get("role") == "teacher" else "Student Login" if request.args.get("role") == "student" else "Login" }}</title>
+    <title>Student Login</title>
     <style>
         body {
             font-family: Arial, sans-serif;
@@ -55,8 +55,8 @@
 <body>
 
     <div class="login-box">
-        <h1>{{ "Teacher Login" if request.args.get("role") == "teacher" else "Student Login" if request.args.get("role") == "student" else "Login" }}</h1>
-        <p>Login to access your dashboard</p>
+        <h1>Student Login</h1>
+        <p>Login to access your quizzes</p>
 
         {% with messages = get_flashed_messages() %}
             {% if messages %}
@@ -66,7 +66,7 @@
             {% endif %}
         {% endwith %}
 
-        <form action="{{ url_for('auth.login', role=request.args.get('role')) }}" method="POST">
+        <form action="/login" method="POST">
             <input type="email" name="email"
                    placeholder="Email Address" required>
 

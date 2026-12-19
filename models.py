@@ -1,7 +1,6 @@
 import os
 import sqlite3
 from pathlib import Path
-from flask import g
 
 DATABASE = Path(
     os.environ.get("DATABASE_PATH", str(Path(__file__).with_name("quiz_system.db")))
@@ -17,18 +16,6 @@ def get_connection():
     connection.row_factory = sqlite3.Row
     connection.execute("PRAGMA foreign_keys = ON")
     return connection
-
-
-def get_db():
-    if "db" not in g:
-        g.db = get_connection()
-    return g.db
-
-
-def close_db(error=None):
-    db = g.pop("db", None)
-    if db is not None:
-        db.close()
 
 
 def initialize_database():
@@ -53,6 +40,7 @@ def initialize_database():
             FOREIGN KEY(teacher_id) REFERENCES users(id)
         );
 
+        -- quiz_id is NULL for a question that lives only in a question bank
         CREATE TABLE IF NOT EXISTS questions (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             quiz_id INTEGER,
@@ -109,19 +97,6 @@ def initialize_database():
             FOREIGN KEY(question_id) REFERENCES questions(id)
         );
         """)
-        columns = [row[1] for row in db.execute("PRAGMA table_info(attempts)")]
-        if "feedback" not in columns:
-            db.execute("ALTER TABLE attempts ADD COLUMN feedback TEXT")
-        columns = [row[1] for row in db.execute("PRAGMA table_info(question_banks)")]
-        if "available" not in columns:
-            db.execute("ALTER TABLE question_banks ADD COLUMN available INTEGER NOT NULL DEFAULT 0")
-        if "duration" not in columns:
-            db.execute("ALTER TABLE question_banks ADD COLUMN duration INTEGER NOT NULL DEFAULT 15")
-        columns = [row[1] for row in db.execute("PRAGMA table_info(quizzes)")]
-        if "bank_id" not in columns:
-            db.execute("ALTER TABLE quizzes ADD COLUMN bank_id INTEGER")
-        if "assessment_student_id" not in columns:
-            db.execute("ALTER TABLE quizzes ADD COLUMN assessment_student_id INTEGER")
 
 
 def fetch_one(query, values=()):

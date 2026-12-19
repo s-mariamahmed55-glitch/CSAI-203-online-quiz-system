@@ -34,7 +34,7 @@ def dashboard():
                    (SELECT COUNT(*) FROM questions
                     WHERE quiz_id = q.id) AS question_count
             FROM quizzes q
-            WHERE q.teacher_id = ? AND q.bank_id IS NULL
+            WHERE q.teacher_id = ?
             ORDER BY q.id DESC
             """,
             (session["user_id"],)
@@ -209,23 +209,5 @@ def publish_quiz(quiz_id):
 
         flash("Quiz published successfully.", "success")
         return redirect(url_for("teacher.dashboard"))
-    finally:
-        db.close()
-
-
-@teacher_bp.route("/quiz/<int:quiz_id>/report")
-@teacher_required
-def grade_report(quiz_id):
-    db = get_connection()
-    try:
-        quiz = db.execute("SELECT * FROM quizzes WHERE id = ? AND teacher_id = ?", (quiz_id, session["user_id"])).fetchone()
-        if quiz is None:
-            flash("Quiz not found.", "error")
-            return redirect(url_for("teacher.dashboard"))
-        attempts = db.execute("""SELECT u.name, a.score FROM attempts a JOIN users u ON u.id = a.user_id
-                                 WHERE a.quiz_id = ? AND a.status = 'submitted' ORDER BY u.name""", (quiz_id,)).fetchall()
-        distribution = db.execute("""SELECT score, COUNT(*) AS total FROM attempts WHERE quiz_id = ? AND status = 'submitted'
-                                     GROUP BY score ORDER BY score""", (quiz_id,)).fetchall()
-        return render_template("grade_report.html", quiz=quiz, attempts=attempts, distribution=distribution)
     finally:
         db.close()
