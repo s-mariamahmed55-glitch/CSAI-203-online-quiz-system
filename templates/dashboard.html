@@ -5,6 +5,6 @@
   <p>You can take the available quiz and receive an automatically graded result.</p>
   <p><a href="{{ url_for('quiz.list_quizzes') }}">View available quizzes</a></p>
 {% else %}
-  <p>You are logged in as an instructor. Quiz and question management will be added in the final phase.</p>
+  <p><a href="{{ url_for('bank.manage_banks') }}">Manage question banks</a></p>
 {% endif %}
 {% endblock %}

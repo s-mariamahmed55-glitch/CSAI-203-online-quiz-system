@@ -1,0 +1,56 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Edit Question</title>
+</head>
+<body>
+
+    <h2>Edit Question</h2>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+            <p>{{ message }}</p>
+        {% endfor %}
+    {% endwith %}
+
+    <form method="POST">
+
+        <label>Question:</label>
+        <textarea name="question_text" required>{{ question['question_text'] }}</textarea>
+
+        <h3>Answer Options</h3>
+
+        {% for option in options %}
+
+            <p>
+                <label>
+                    Option {{ option['option_label'] }}:
+                </label>
+
+                <input
+                    type="text"
+                    name="option_{{ option['option_label'] }}"
+                    value="{{ option['option_text'] }}"
+                    required
+                >
+
+                <input
+                    type="radio"
+                    name="correct_option"
+                    value="{{ option['option_label'] }}"
+                    {% if option['is_correct'] %}checked{% endif %}
+                    required
+                >
+
+                Correct Answer
+            </p>
+
+        {% endfor %}
+
+        <button type="submit">Save Question</button>
+
+    </form>
+
+</body>
+</html>

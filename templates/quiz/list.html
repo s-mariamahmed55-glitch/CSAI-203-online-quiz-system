@@ -1,9 +1,18 @@
 {% extends "base.html" %}
 {% block content %}
 <h2>Available Quizzes</h2>
+<p><a href="{{ url_for('bank.list_assessments') }}">Take a question-bank assessment</a></p>
 <ul>
   {% for quiz in quizzes %}
     <li><a href="{{ url_for('quiz.take_quiz', quiz_id=quiz.id) }}">{{ quiz.title }}</a></li>
+  {% endfor %}
+</ul>
+<h3>Submitted Attempts</h3>
+<ul>
+  {% for attempt in attempts %}
+    <li><a href="{{ url_for('result.view_result', attempt_id=attempt.id) }}">{{ attempt.title }}: {{ attempt.score }} / {{ attempt.question_count }}</a></li>
+  {% else %}
+    <li>No submitted attempts yet.</li>
   {% endfor %}
 </ul>
 {% endblock %}
