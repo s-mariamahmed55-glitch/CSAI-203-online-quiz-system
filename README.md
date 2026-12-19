@@ -8,6 +8,7 @@ CSAI 203 course project — integrated Flask MVC application.
 - Teacher question banks, quiz creation, editing, publishing and deletion.
 - Student quizzes and bank assessments, timed attempts, answer saving and automatic grading.
 - Profiles, results, feedback and teacher grade reports.
+- Student quiz search by title on the student dashboard, published quizzes only (FR21).
 
 ## Technologies
 Python, Flask, SQLite, HTML, CSS, JavaScript, Pytest, Docker
@@ -48,4 +49,4 @@ docker run -p 5000:5000 -v quizdata:/app/data csai203-quiz
 python -m pytest tests -q
 ```
 
-The tests directory contains tests for quiz workflows, deletion, editing, assessments, profiles and feedback.
+The tests directory contains tests for quiz workflows, deletion, editing, assessments, profiles, feedback and the FR21 search.

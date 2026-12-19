@@ -6,6 +6,26 @@
 <h1>Student Dashboard</h1>
 <h2>Available Published Quizzes</h2>
 
+<div class="form-card">
+    <form action="{{ url_for('student.dashboard') }}" method="GET">
+        <label>Search quizzes by title</label>
+        <input type="text" name="q" value="{{ term }}"
+               placeholder="Type part of the quiz title">
+
+        <button type="submit">Search</button>
+
+        {% if term %}
+            <a class="button secondary" href="{{ url_for('student.dashboard') }}">
+                Show all
+            </a>
+        {% endif %}
+    </form>
+</div>
+
+{% if term %}
+    <p>Results for: <strong>{{ term }}</strong></p>
+{% endif %}
+
 {% for quiz in quizzes %}
     <div class="quiz-card">
         <h3>{{ quiz.title }}</h3>
@@ -19,6 +39,12 @@
         </form>
     </div>
 {% else %}
-    <p>No published quizzes are available.</p>
+    {% if term %}
+        <div class="message">
+            No published quizzes match "{{ term }}". Try another word.
+        </div>
+    {% else %}
+        <p>No published quizzes are available.</p>
+    {% endif %}
 {% endfor %}
 {% endblock %}
