@@ -110,6 +110,35 @@ def initialize_database():
                 "ALTER TABLE attempts ADD COLUMN feedback TEXT"
             )
 
+        migrations = {
+            "quizzes": {
+                "bank_id": "INTEGER",
+                "assessment_student_id": "INTEGER"
+            },
+            "question_banks": {
+                "available": "INTEGER NOT NULL DEFAULT 0",
+                "duration": "INTEGER NOT NULL DEFAULT 15"
+            },
+            "attempts": {
+                "feedback": "TEXT"
+            }
+        }
+
+        for table, fields in migrations.items():
+            columns = {
+                row["name"]
+                for row in db.execute(
+                    f"PRAGMA table_info({table})"
+                ).fetchall()
+            }
+
+            for column, definition in fields.items():
+                if column not in columns:
+                    db.execute(
+                        f"ALTER TABLE {table} "
+                        f"ADD COLUMN {column} {definition}"
+                    )
+
         db.commit()
 
 

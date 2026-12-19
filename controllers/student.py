@@ -35,7 +35,7 @@ def dashboard():
                     WHERE quiz_id = q.id) AS question_count
             FROM quizzes q
             JOIN users u ON u.id = q.teacher_id
-            WHERE q.published = 1
+            WHERE q.published = 1 AND q.bank_id IS NULL
             ORDER BY q.id DESC
             """
         ).fetchall()

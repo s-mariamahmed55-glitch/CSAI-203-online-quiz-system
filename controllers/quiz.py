@@ -1,5 +1,7 @@
 from datetime import datetime, timedelta
 from functools import wraps
+import math
+import threading
 
 from flask import Blueprint, render_template, request, redirect
 from flask import url_for, flash, session, jsonify
@@ -40,66 +42,52 @@ def remaining_seconds(attempt, duration):
     end_time = started + timedelta(minutes=duration)
     remaining = (end_time - datetime.now()).total_seconds()
 
-    return max(0, int(remaining))
+    return max(0, math.ceil(remaining))
+
 
 def save_answer(db, attempt_id, question_id, selected):
-    existing = db.execute(
-        """
-        SELECT id FROM answers
-        WHERE attempt_id = ? AND question_id = ?
-        """,
-        (attempt_id, question_id)
-    ).fetchone()
-
+    existing = db.execute("SELECT id FROM answers WHERE attempt_id = ? AND question_id = ?", (attempt_id, question_id)).fetchone()
     if existing:
-        db.execute(
-            """
-            UPDATE answers
-            SET selected_option = ?
-            WHERE attempt_id = ? AND question_id = ?
-            """,
-            (selected, attempt_id, question_id)
-        )
+        db.execute("UPDATE answers SET selected_option = ? WHERE id = ?", (selected, existing["id"]))
     else:
-        db.execute(
-            """
-            INSERT INTO answers
-            (attempt_id, question_id, selected_option)
-            VALUES (?, ?, ?)
-            """,
-            (attempt_id, question_id, selected)
-        )
+        db.execute("INSERT INTO answers (attempt_id, question_id, selected_option) VALUES (?, ?, ?)", (attempt_id, question_id, selected))
 
 
 def grade_attempt(db, attempt_id):
-    score = db.execute(
-        """
-        SELECT COUNT(DISTINCT q.id) AS score
-        FROM answers a
-        JOIN questions q ON q.id = a.question_id
-        JOIN attempts t ON t.id = a.attempt_id
-        WHERE a.attempt_id = ?
-        AND q.quiz_id = t.quiz_id
-        AND a.selected_option = q.correct_answer
-        """,
-        (attempt_id,)
-    ).fetchone()["score"]
-
-    db.execute(
-        """
-        UPDATE attempts
-        SET score = ?, submitted_at = ?, status = 'submitted'
-        WHERE id = ? AND status = 'in_progress'
-        """,
-        (
-            score,
-            datetime.now().isoformat(timespec="seconds"),
-            attempt_id
-        )
-    )
-
+    score = db.execute("""SELECT COUNT(*) FROM answers a JOIN questions q ON q.id = a.question_id
+                          WHERE a.attempt_id = ? AND a.selected_option = q.correct_answer""", (attempt_id,)).fetchone()[0]
+    db.execute("UPDATE attempts SET submitted_at = ?, score = ?, status = 'submitted' WHERE id = ? AND status = 'in_progress'",
+               (datetime.now().isoformat(timespec="seconds"), score, attempt_id))
     db.commit()
     return score
+
+
+def submit_expired_attempts():
+    db = get_connection()
+    try:
+        db.execute("BEGIN IMMEDIATE")
+        attempts = db.execute("""SELECT a.*, q.duration FROM attempts a JOIN quizzes q ON q.id = a.quiz_id
+                                 WHERE a.status = 'in_progress'""").fetchall()
+        for attempt in attempts:
+            if remaining_seconds(attempt, attempt["duration"]) <= 0:
+                grade_attempt(db, attempt["id"])
+                db.execute("BEGIN IMMEDIATE")
+        db.commit()
+    finally:
+        db.close()
+
+
+def start_expiry_worker(stop_event):
+    def check_attempts():
+        while not stop_event.is_set():
+            try:
+                submit_expired_attempts()
+            except Exception as error:
+                print("Could not check expired attempts:", error)
+            stop_event.wait(1)
+    worker = threading.Thread(target=check_attempts, daemon=True)
+    worker.start()
+    return worker
 
 
 @quiz_bp.route("/quiz/<int:quiz_id>/start", methods=["POST"])
@@ -107,12 +95,14 @@ def grade_attempt(db, attempt_id):
 def start_quiz(quiz_id):
     db = get_connection()
     try:
+        db.execute("BEGIN IMMEDIATE")
         quiz = db.execute(
             """
             SELECT * FROM quizzes
             WHERE id = ? AND published = 1
+            AND (bank_id IS NULL OR assessment_student_id = ?)
             """,
-            (quiz_id,)
+            (quiz_id, session["user_id"])
         ).fetchone()
 
         if not quiz:
@@ -123,6 +113,9 @@ def start_quiz(quiz_id):
             flash("This quiz has an invalid duration.", "error")
             return redirect(url_for("student.dashboard"))
 
+        active = db.execute("SELECT id FROM attempts WHERE user_id = ? AND quiz_id = ? AND status = 'in_progress' ORDER BY id DESC LIMIT 1", (session["user_id"], quiz_id)).fetchone()
+        if active:
+            return redirect(url_for("quiz.take_quiz", attempt_id=active["id"]))
         started_at = datetime.now().isoformat(timespec="seconds")
 
         cursor = db.execute(
@@ -147,6 +140,7 @@ def start_quiz(quiz_id):
 def take_quiz(attempt_id):
     db = get_connection()
     try:
+        db.execute("BEGIN IMMEDIATE")
         attempt = db.execute(
             """
             SELECT a.*, q.title, q.duration, q.published
@@ -174,17 +168,8 @@ def take_quiz(attempt_id):
         )
 
         if seconds_left <= 0:
-            score = grade_attempt(db, attempt_id)
-
-            flash(
-                f"Time is over. Your saved answers "
-                f"have been graded. Score: {score}.",
-                "success"
-            )
-
-            return redirect(url_for("student.dashboard"))
-
-            flash("Time is over. Your attempt has expired.", "error")
+            grade_attempt(db, attempt_id)
+            flash("Time is over. Your attempt was submitted.", "error")
             return redirect(url_for("student.dashboard"))
 
         questions = db.execute(
@@ -230,6 +215,7 @@ def take_quiz(attempt_id):
 def save_selection(attempt_id):
     db = get_connection()
     try:
+        db.execute("BEGIN IMMEDIATE")
         attempt = db.execute("""SELECT a.*, q.duration FROM attempts a JOIN quizzes q ON q.id = a.quiz_id
                                 WHERE a.id = ? AND a.user_id = ?""", (attempt_id, session["user_id"])).fetchone()
         if attempt is None:
