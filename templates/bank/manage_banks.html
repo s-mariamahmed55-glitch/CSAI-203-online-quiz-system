@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Question Banks</h2>
+<form method="post">
+  <label>Title</label><input name="title" required>
+  <label>Description</label><input name="description">
+  <label>Assessment duration in minutes</label><input type="number" name="duration" value="15" min="1" required>
+  <button type="submit">Create Bank</button>
+</form>
+{% for bank in banks %}
+  <p><a href="{{ url_for('bank.add_question', bank_id=bank.bank_id) }}">{{ bank.title }}</a></p>
+  {% if bank.available %}<p>Available to students</p>{% else %}
+  <form method="post" action="{{ url_for('bank.make_available', bank_id=bank.bank_id) }}"><button type="submit">Make available</button></form>
+  {% endif %}
+{% else %}<p>No question banks yet.</p>{% endfor %}
+<a href="{{ url_for('home') }}">Back to dashboard</a>
+{% endblock %}

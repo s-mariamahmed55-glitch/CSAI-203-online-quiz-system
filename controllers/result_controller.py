@@ -13,5 +13,5 @@ def view_result(attempt_id):
     attempt = RepositoryFactory.get_repository("attempt").get_for_student(attempt_id, session["user_id"])
     if attempt is None:
         abort(404)
-    quiz = RepositoryFactory.get_repository("quiz").get_by_id(attempt.quiz_id)
+    quiz = RepositoryFactory.get_repository("quiz").get_by_id(attempt.quiz_id, session["user_id"])
     return render_template("results.html", attempt=attempt, quiz=quiz)
