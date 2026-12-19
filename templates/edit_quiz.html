@@ -1,0 +1,45 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Edit Quiz</title>
+</head>
+<body>
+
+    <h2>Edit Quiz</h2>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+            <p>{{ message }}</p>
+        {% endfor %}
+    {% endwith %}
+
+    <form method="POST">
+
+        <label>Quiz Title:</label>
+        <input
+            type="text"
+            name="title"
+            value="{{ quiz['title'] }}"
+            required
+        >
+
+        <br><br>
+
+        <label>Duration (Minutes):</label>
+        <input
+            type="number"
+            name="duration_minutes"
+            min="1"
+            value="{{ quiz['duration'] }}"
+            required
+        >
+
+        <br><br>
+
+        <button type="submit">Save Changes</button>
+
+    </form>
+
+</body>
+</html>

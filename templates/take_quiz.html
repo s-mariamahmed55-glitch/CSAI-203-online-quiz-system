@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Take Quiz{% endblock %}
+
+{% block content %}
+<h1>{{ attempt.title }}</h1>
+
+<div class="timer-box">
+    Time Remaining:
+    <strong id="timer">Loading...</strong>
+</div>
+
+<form method="POST" id="quiz-form">
+    {% for question in questions %}
+        <div class="quiz-card question">
+            <h3>{{ loop.index }}. {{ question.question_text }}</h3>
+
+            <label>
+                <input type="radio" name="question_{{ question.id }}" value="A" {% if answers.get(question.id) == 'A' %}checked{% endif %}>
+                A. {{ question.option_a }}
+            </label>
+
+            <label>
+                <input type="radio" name="question_{{ question.id }}" value="B" {% if answers.get(question.id) == 'B' %}checked{% endif %}>
+                B. {{ question.option_b }}
+            </label>
+
+            <label>
+                <input type="radio" name="question_{{ question.id }}" value="C" {% if answers.get(question.id) == 'C' %}checked{% endif %}>
+                C. {{ question.option_c }}
+            </label>
+
+            <label>
+                <input type="radio" name="question_{{ question.id }}" value="D" {% if answers.get(question.id) == 'D' %}checked{% endif %}>
+                D. {{ question.option_d }}
+            </label>
+        </div>
+    {% endfor %}
+
+    <p id="question-number"></p>
+    <button type="button" id="previous" hidden>Previous</button>
+    <button type="button" id="next" hidden>Next</button>
+    <button type="submit">Submit Quiz</button>
+</form>
+
+<script src="{{ url_for('static', filename='js/timer.js') }}"></script>
+<script>
+startQuizTimer({{ seconds_left }}, {{ url_for('quiz.save_selection', attempt_id=attempt.id)|tojson }});
+</script>
+{% endblock %}

@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Teacher Dashboard{% endblock %}
+
+{% block content %}
+<h1>Teacher Dashboard</h1>
+
+<div class="form-card">
+    <h2>Create New Quiz</h2>
+
+    <form action="{{ url_for('teacher.create_quiz') }}" method="POST">
+        <label>Quiz Title</label>
+        <input type="text" name="title" required>
+
+        <label>Description (optional)</label>
+        <input type="text" name="description">
+
+        <label>Duration (minutes)</label>
+        <input type="number" name="duration" min="1" value="10" required>
+
+        <button type="submit">Create Quiz</button>
+    </form>
+</div>
+
+<h2>All Quizzes</h2>
+
+{% for quiz in quizzes %}
+    <div class="quiz-card">
+        <h3>{{ quiz.title }}</h3>
+
+        <p>Duration: {{ quiz.duration }} minutes</p>
+        <p>Questions: {{ quiz.question_count }}</p>
+        <a href="{{ url_for('teacher.grade_report', quiz_id=quiz.id) }}">View grade report</a>
+
+        {% if quiz.published == 1 %}
+            <p>Published - visible to students</p>
+        {% else %}
+            <p>Not published</p>
+            <a class="button" href="{{ url_for('edit.edit_quiz', quiz_id=quiz.id) }}">Edit quiz</a>
+
+            <a class="button" href="{{ url_for('teacher.manage_questions', quiz_id=quiz.id) }}">
+                Add questions
+            </a>
+
+            <form action="{{ url_for('teacher.publish_quiz', quiz_id=quiz.id) }}" method="POST">
+                <button type="submit">Publish Quiz</button>
+            </form>
+        {% endif %}
+
+        <form action="{{ url_for('deletions.delete_quiz', quiz_id=quiz.id) }}"
+              method="POST"
+              onsubmit="return confirm('Delete this quiz with its questions and attempts?');">
+            <button type="submit" class="danger">Delete Quiz</button>
+        </form>
+    </div>
+{% else %}
+    <p>No quizzes created yet.</p>
+{% endfor %}
+{% endblock %}

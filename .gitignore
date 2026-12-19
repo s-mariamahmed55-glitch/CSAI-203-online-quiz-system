@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+quiz_system.db
+venv/
+.venv/
+.pytest_cache/
+
+.env
+*.db
+*.db-journal
