@@ -12,7 +12,7 @@ class DatabaseConnection:
 
     def get_connection(self):
         folder = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-        database_path = os.path.join(folder, "quiz_system.db")
+        database_path = os.environ.get("QUIZ_DATABASE_PATH", os.path.join(folder, "quiz_system.db"))
         connection = sqlite3.connect(database_path)
         connection.row_factory = sqlite3.Row
         return connection
@@ -30,6 +30,26 @@ class DatabaseConnection:
         cursor.execute("""CREATE TABLE IF NOT EXISTS quizzes (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             title TEXT NOT NULL
+        )""")
+        cursor.execute("""CREATE TABLE IF NOT EXISTS question_banks (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            instructor_id INTEGER NOT NULL,
+            title TEXT NOT NULL,
+            description TEXT,
+            available INTEGER NOT NULL DEFAULT 0,
+            duration INTEGER NOT NULL DEFAULT 15,
+            FOREIGN KEY (instructor_id) REFERENCES users(id)
+        )""")
+        cursor.execute("""CREATE TABLE IF NOT EXISTS bank_questions (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            bank_id INTEGER NOT NULL,
+            question_text TEXT NOT NULL,
+            option_a TEXT NOT NULL,
+            option_b TEXT NOT NULL,
+            option_c TEXT NOT NULL,
+            option_d TEXT NOT NULL,
+            correct_option TEXT NOT NULL,
+            FOREIGN KEY (bank_id) REFERENCES question_banks(id)
         )""")
         cursor.execute("""CREATE TABLE IF NOT EXISTS questions (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -60,6 +80,25 @@ class DatabaseConnection:
             FOREIGN KEY (attempt_id) REFERENCES attempts(id),
             FOREIGN KEY (question_id) REFERENCES questions(id)
         )""")
+        columns = [row[1] for row in cursor.execute("PRAGMA table_info(quizzes)").fetchall()]
+        if "duration" not in columns:
+            cursor.execute("ALTER TABLE quizzes ADD COLUMN duration INTEGER NOT NULL DEFAULT 15")
+        if "bank_id" not in columns:
+            cursor.execute("ALTER TABLE quizzes ADD COLUMN bank_id INTEGER")
+        if "assessment_student_id" not in columns:
+            cursor.execute("ALTER TABLE quizzes ADD COLUMN assessment_student_id INTEGER")
+        bank_columns = [row[1] for row in cursor.execute("PRAGMA table_info(question_banks)").fetchall()]
+        if "available" not in bank_columns:
+            cursor.execute("ALTER TABLE question_banks ADD COLUMN available INTEGER NOT NULL DEFAULT 0")
+        if "duration" not in bank_columns:
+            cursor.execute("ALTER TABLE question_banks ADD COLUMN duration INTEGER NOT NULL DEFAULT 15")
+        columns = [row[1] for row in cursor.execute("PRAGMA table_info(attempts)").fetchall()]
+        if "started_at" not in columns:
+            cursor.execute("ALTER TABLE attempts ADD COLUMN started_at REAL")
+        if "deadline" not in columns:
+            cursor.execute("ALTER TABLE attempts ADD COLUMN deadline REAL")
+        if "status" not in columns:
+            cursor.execute("ALTER TABLE attempts ADD COLUMN status TEXT NOT NULL DEFAULT 'submitted'")
         connection.commit()
         connection.close()
 
@@ -68,7 +107,11 @@ class DatabaseConnection:
         cursor = connection.cursor()
         cursor.execute("SELECT id FROM quizzes WHERE title = ?", ("Python Basics Quiz",))
         if cursor.fetchone() is None:
-            cursor.execute("INSERT INTO quizzes (title) VALUES (?)", ("Python Basics Quiz",))
+            try:
+                duration = max(1, int(os.environ.get("QUIZ_SAMPLE_DURATION", "15")))
+            except ValueError:
+                duration = 15
+            cursor.execute("INSERT INTO quizzes (title, duration) VALUES (?, ?)", ("Python Basics Quiz", duration))
             quiz_id = cursor.lastrowid
             questions = [
                 (quiz_id, "Which keyword creates a function in Python?", "func", "def", "function", "make", "B"),
