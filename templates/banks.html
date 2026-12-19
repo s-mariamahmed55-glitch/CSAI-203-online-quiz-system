@@ -1,3 +1,4 @@
+
 {% extends "base.html" %}
 {% block title %}Question Banks{% endblock %}
 
@@ -30,6 +31,11 @@
 
         <p>Questions: {{ bank.question_count }}</p>
 
+        <a class="button"
+           href="{{ url_for('edit.edit_question_bank', bank_id=bank.id) }}">
+            Edit Question Bank
+        </a>
+
         <form action="{{ url_for('deletions.delete_bank', bank_id=bank.id) }}"
               method="POST"
               onsubmit="return confirm('Delete this bank and its questions?');">
@@ -40,8 +46,20 @@
 
         {% for question in questions_by_bank[bank.id] %}
             <div class="bank-question">
-                <p>{{ loop.index }}. {{ question.question_text }}
-                   (correct: {{ question.correct_answer }})</p>
+                <p>{{ loop.index }}. {{ question.question_text }}</p>
+
+                <p>A: {{ question.option_a }}</p>
+                <p>B: {{ question.option_b }}</p>
+                <p>C: {{ question.option_c }}</p>
+                <p>D: {{ question.option_d }}</p>
+
+                <p>Correct Answer: {{ question.correct_answer }}</p>
+
+                <a class="button"
+                   href="{{ url_for('edit.edit_question', question_id=question.id) }}">
+                    Edit Question
+                </a>
+
                 <form action="{{ url_for('deletions.delete_question', question_id=question.id) }}"
                       method="POST"
                       onsubmit="return confirm('Delete this question?');">
@@ -56,6 +74,7 @@
 
         <form action="{{ url_for('banks.add_bank_question', bank_id=bank.id) }}"
               method="POST">
+
             <label>Question</label>
             <textarea name="question_text" required></textarea>
 
@@ -85,4 +104,10 @@
 {% else %}
     <p>No question banks yet.</p>
 {% endfor %}
+
+<a class="button secondary"
+   href="{{ url_for('teacher.dashboard') }}">
+    Back to Dashboard
+</a>
+
 {% endblock %}
