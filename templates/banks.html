@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}Question Banks{% endblock %}
+
+{% block content %}
+<h1>Question Banks</h1>
+
+<div class="form-card">
+    <h2>Create a Question Bank</h2>
+
+    <form action="{{ url_for('banks.manage_banks') }}" method="POST">
+        <label>Bank Title</label>
+        <input type="text" name="title" required>
+
+        <label>Description (optional)</label>
+        <input type="text" name="description">
+
+        <button type="submit">Create Bank</button>
+    </form>
+</div>
+
+<h2>My Banks</h2>
+
+{% for bank in banks %}
+    <div class="quiz-card">
+        <h3>{{ bank.title }}</h3>
+
+        {% if bank.description %}
+            <p>{{ bank.description }}</p>
+        {% endif %}
+
+        <p>Questions: {{ bank.question_count }}</p>
+
+        <form action="{{ url_for('deletions.delete_bank', bank_id=bank.id) }}"
+              method="POST"
+              onsubmit="return confirm('Delete this bank and its questions?');">
+            <button type="submit" class="danger">Delete Bank</button>
+        </form>
+
+        <h4>Questions in this bank</h4>
+
+        {% for question in questions_by_bank[bank.id] %}
+            <div class="bank-question">
+                <p>{{ loop.index }}. {{ question.question_text }}
+                   (correct: {{ question.correct_answer }})</p>
+                <form action="{{ url_for('deletions.delete_question', question_id=question.id) }}"
+                      method="POST"
+                      onsubmit="return confirm('Delete this question?');">
+                    <button type="submit" class="danger">Delete Question</button>
+                </form>
+            </div>
+        {% else %}
+            <p>No questions in this bank yet.</p>
+        {% endfor %}
+
+        <h4>Add a question to this bank</h4>
+
+        <form action="{{ url_for('banks.add_bank_question', bank_id=bank.id) }}"
+              method="POST">
+            <label>Question</label>
+            <textarea name="question_text" required></textarea>
+
+            <label>Option A</label>
+            <input type="text" name="option_a" required>
+
+            <label>Option B</label>
+            <input type="text" name="option_b" required>
+
+            <label>Option C</label>
+            <input type="text" name="option_c" required>
+
+            <label>Option D</label>
+            <input type="text" name="option_d" required>
+
+            <label>Correct Answer</label>
+            <select name="correct_answer" required>
+                <option value="A">A</option>
+                <option value="B">B</option>
+                <option value="C">C</option>
+                <option value="D">D</option>
+            </select>
+
+            <button type="submit">Add Question</button>
+        </form>
+    </div>
+{% else %}
+    <p>No question banks yet.</p>
+{% endfor %}
+{% endblock %}

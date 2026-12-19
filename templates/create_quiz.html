@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Create Quiz{% endblock %}
+
+{% block content %}
+<div class="form-card">
+    <h1>Create a New Quiz</h1>
+
+    <form method="POST">
+        <label>Quiz Title</label>
+        <input type="text" name="title" required>
+
+        <label>Description (optional)</label>
+        <input type="text" name="description">
+
+        <label>Duration (minutes)</label>
+        <input type="number" name="duration" min="1" value="10" required>
+
+        <button type="submit">Create Quiz</button>
+    </form>
+
+    <p>
+        <a href="{{ url_for('teacher.dashboard') }}">Back to Dashboard</a>
+    </p>
+</div>
+{% endblock %}
