@@ -58,7 +58,15 @@
     <div class="register-box">
         <h1>Create Account</h1>
         <p>Join the Online Quiz System</p>
-
+        {% with messages = get_flashed_messages() %}
+        {% if messages %}
+            {% for message in messages %}
+                    <p style="color: red;">
+                        {{ message }}
+                    </p>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
         <form action="/register" method="POST">
             <input type="text" name="name"
                    placeholder="Full Name" required>
