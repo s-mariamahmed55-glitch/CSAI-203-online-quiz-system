@@ -34,6 +34,10 @@
             <p>Published - visible to students</p>
         {% else %}
             <p>Not published</p>
+        <a class="button"
+           href="{{ url_for('edit.edit_quiz', quiz_id=quiz.id) }}">
+            Edit Quiz
+        </a>
 
             <a class="button" href="{{ url_for('teacher.manage_questions', quiz_id=quiz.id) }}">
                 Add questions
