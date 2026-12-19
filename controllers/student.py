@@ -5,6 +5,8 @@ from flask import request, session, flash
 
 from models import get_connection
 
+from flask import abort
+
 student_bp = Blueprint("student", __name__)
 
 
@@ -68,5 +70,83 @@ def dashboard():
             quizzes=quizzes,
             term=term
         )
+    finally:
+        db.close()
+
+@student_bp.route("/quiz/<int:quiz_id>/save", methods=["POST"])
+@student_required
+def save_quiz(quiz_id):
+    db = get_connection()
+
+    try:
+        quiz = db.execute("""
+            SELECT id FROM quizzes
+            WHERE id = ?
+            AND published = 1
+            AND bank_id IS NULL
+        """, (quiz_id,)).fetchone()
+
+        if quiz is None:
+            abort(404)
+
+        db.execute("""
+            INSERT OR IGNORE INTO saved_quizzes
+            (student_id, quiz_id)
+            VALUES (?, ?)
+        """, (session["user_id"], quiz_id))
+
+        db.commit()
+
+        flash("Quiz saved successfully.", "success")
+
+        return redirect(url_for("student.dashboard"))
+
+    finally:
+        db.close()
+
+
+@student_bp.route("/saved-quizzes")
+@student_required
+def saved_quizzes():
+    db = get_connection()
+
+    try:
+        quizzes = db.execute("""
+            SELECT q.*
+            FROM saved_quizzes s
+            JOIN quizzes q ON q.id = s.quiz_id
+            WHERE s.student_id = ?
+            AND q.published = 1
+            AND q.bank_id IS NULL
+            ORDER BY s.saved_at DESC
+        """, (session["user_id"],)).fetchall()
+
+        return render_template(
+            "saved_quizzes.html",
+            quizzes=quizzes
+        )
+
+    finally:
+        db.close()
+
+
+@student_bp.route("/quiz/<int:quiz_id>/unsave", methods=["POST"])
+@student_required
+def unsave_quiz(quiz_id):
+    db = get_connection()
+
+    try:
+        db.execute("""
+            DELETE FROM saved_quizzes
+            WHERE student_id = ?
+            AND quiz_id = ?
+        """, (session["user_id"], quiz_id))
+
+        db.commit()
+
+        flash("Quiz removed.", "success")
+
+        return redirect(url_for("student.saved_quizzes"))
+
     finally:
         db.close()

@@ -52,6 +52,25 @@
             <button type="submit" class="danger">Delete Quiz</button>
         </form>
     </div>
+    <form method="POST"
+      action="{{ url_for('teacher.set_attempt_limit', quiz_id=quiz.id) }}">
+
+    <label>Attempt limit</label>
+
+    <input type="number"
+           name="attempt_limit"
+           min="1"
+           value="{{ quiz.attempt_limit if quiz.attempt_limit is not none else '' }}"
+           placeholder="Unlimited">
+
+    <button type="submit">Update Limit</button>
+
+    </form>
+
+    <p>
+        Attempt limit:
+        {{ quiz.attempt_limit if quiz.attempt_limit is not none else 'Unlimited' }}
+    </p>
 {% else %}
     <p>No quizzes created yet.</p>
 {% endfor %}

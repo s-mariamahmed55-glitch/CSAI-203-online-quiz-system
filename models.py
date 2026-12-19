@@ -112,8 +112,9 @@ def initialize_database():
 
         migrations = {
             "quizzes": {
-                "bank_id": "INTEGER",
-                "assessment_student_id": "INTEGER"
+            "bank_id": "INTEGER",
+            "assessment_student_id": "INTEGER",
+            "attempt_limit": "INTEGER CHECK(attempt_limit > 0)"
             },
             "question_banks": {
                 "available": "INTEGER NOT NULL DEFAULT 0",
@@ -138,6 +139,22 @@ def initialize_database():
                         f"ALTER TABLE {table} "
                         f"ADD COLUMN {column} {definition}"
                     )
+
+                db.execute("""
+            CREATE TABLE IF NOT EXISTS saved_quizzes (
+                student_id INTEGER NOT NULL,
+                quiz_id INTEGER NOT NULL,
+                saved_at TEXT DEFAULT CURRENT_TIMESTAMP,
+
+                PRIMARY KEY (student_id, quiz_id),
+
+                FOREIGN KEY(student_id)
+                    REFERENCES users(id) ON DELETE CASCADE,
+
+                FOREIGN KEY(quiz_id)
+                    REFERENCES quizzes(id) ON DELETE CASCADE
+            )
+        """)
 
         db.commit()
 
