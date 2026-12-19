@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Add Questions: {{ bank.title }}</h2>
+<form method="post">
+  <label>Question</label><input name="question_text" required>
+  <label>Option A</label><input name="option_a" required>
+  <label>Option B</label><input name="option_b" required>
+  <label>Option C</label><input name="option_c" required>
+  <label>Option D</label><input name="option_d" required>
+  <label>Correct option</label><select name="correct_option"><option>A</option><option>B</option><option>C</option><option>D</option></select>
+  <button type="submit">Add Question</button>
+</form>
+<ul>{% for question in questions %}<li>{{ question.question_text }}</li>{% else %}<li>No questions yet.</li>{% endfor %}</ul>
+<a href="{{ url_for('bank.manage_banks') }}">Back to banks</a>
+{% endblock %}

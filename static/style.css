@@ -7,5 +7,6 @@ form { display: grid; gap: 10px; max-width: 460px; }
 input, select, button { padding: 8px; font-size: 16px; }
 button { width: fit-content; background: #1f4e79; color: white; border: 0; cursor: pointer; }
 fieldset { display: grid; gap: 7px; margin-bottom: 14px; }
+.question[hidden] { display: none; }
 .message { padding: 10px; background: #fff3cd; }
 a { color: #155a8a; }

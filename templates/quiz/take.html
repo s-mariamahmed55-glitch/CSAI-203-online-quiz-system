@@ -1,16 +1,68 @@
 {% extends "base.html" %}
 {% block content %}
 <h2>{{ quiz.title }}</h2>
-<form method="post">
+<p>Time remaining: <span id="timer"></span></p>
+<form method="post" id="quiz-form" action="{{ url_for('quiz.submit_attempt', attempt_id=attempt.id) }}">
   {% for question in questions %}
-    <fieldset>
+    <fieldset class="question">
       <legend>{{ loop.index }}. {{ question.question_text }}</legend>
-      <label><input type="radio" name="question_{{ question.id }}" value="A"> A. {{ question.option_a }}</label>
-      <label><input type="radio" name="question_{{ question.id }}" value="B"> B. {{ question.option_b }}</label>
-      <label><input type="radio" name="question_{{ question.id }}" value="C"> C. {{ question.option_c }}</label>
-      <label><input type="radio" name="question_{{ question.id }}" value="D"> D. {{ question.option_d }}</label>
+      <label><input type="radio" name="question_{{ question.id }}" value="A" {% if answers.get(question.id) == 'A' %}checked{% endif %}> A. {{ question.option_a }}</label>
+      <label><input type="radio" name="question_{{ question.id }}" value="B" {% if answers.get(question.id) == 'B' %}checked{% endif %}> B. {{ question.option_b }}</label>
+      <label><input type="radio" name="question_{{ question.id }}" value="C" {% if answers.get(question.id) == 'C' %}checked{% endif %}> C. {{ question.option_c }}</label>
+      <label><input type="radio" name="question_{{ question.id }}" value="D" {% if answers.get(question.id) == 'D' %}checked{% endif %}> D. {{ question.option_d }}</label>
     </fieldset>
   {% endfor %}
+  <p id="question-number"></p>
+  <button type="button" id="previous" hidden>Previous</button>
+  <button type="button" id="next" hidden>Next</button>
   <button type="submit">Submit Quiz</button>
 </form>
+<script>
+  const form = document.getElementById("quiz-form");
+  const timer = document.getElementById("timer");
+  const endTime = Date.now() + {{ remaining }} * 1000;
+  const saveUrl = {{ url_for('quiz.save_answer', attempt_id=attempt.id)|tojson }};
+  const questions = Array.from(document.querySelectorAll(".question"));
+  const previous = document.getElementById("previous");
+  const next = document.getElementById("next");
+  const questionNumber = document.getElementById("question-number");
+  let currentQuestion = 0;
+  let saving = Promise.resolve();
+  let submitting = false;
+
+  function showQuestion() {
+    questions.forEach(function (question, index) { question.hidden = index !== currentQuestion; });
+    previous.hidden = currentQuestion === 0;
+    next.hidden = currentQuestion >= questions.length - 1;
+    questionNumber.textContent = questions.length ? "Question " + (currentQuestion + 1) + " of " + questions.length : "";
+  }
+  previous.addEventListener("click", function () { if (currentQuestion > 0) currentQuestion--; showQuestion(); });
+  next.addEventListener("click", function () { if (currentQuestion < questions.length - 1) currentQuestion++; showQuestion(); });
+  showQuestion();
+
+  form.querySelectorAll('input[type="radio"]').forEach(function (input) {
+    input.addEventListener("change", function () {
+      const data = new URLSearchParams({question_id: input.name.slice(9), selected_option: input.value});
+      saving = saving.then(function () {
+        return fetch(saveUrl, {method: "POST", body: data}).then(function (response) { return response.json(); });
+      }).then(function (result) {
+        if (result.status === "submitted") window.location.href = result.result_url;
+      }).catch(function () { timer.textContent = "Unable to save answer. Check your connection."; });
+    });
+  });
+  form.addEventListener("submit", function (event) {
+    if (!submitting) {
+      event.preventDefault();
+      submitting = true;
+      saving.finally(function () { form.submit(); });
+    }
+  });
+  function updateTimer() {
+    const seconds = Math.max(0, Math.ceil((endTime - Date.now()) / 1000));
+    timer.textContent = Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
+    if (seconds === 0 && !submitting) form.requestSubmit();
+  }
+  updateTimer();
+  setInterval(updateTimer, 1000);
+</script>
 {% endblock %}
