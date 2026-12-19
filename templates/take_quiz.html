@@ -1,3 +1,4 @@
+
 {% extends "base.html" %}
 {% block title %}Take Quiz{% endblock %}
 
@@ -9,38 +10,95 @@
     <strong id="timer">Loading...</strong>
 </div>
 
+<p id="save-status"></p>
+
 <form method="POST" id="quiz-form">
+
     {% for question in questions %}
+
         <div class="quiz-card">
             <h3>{{ loop.index }}. {{ question.question_text }}</h3>
 
-            <label>
-                <input type="radio" name="question_{{ question.id }}" value="A">
-                A. {{ question.option_a }}
-            </label>
+            {% for option in ['A', 'B', 'C', 'D'] %}
 
-            <label>
-                <input type="radio" name="question_{{ question.id }}" value="B">
-                B. {{ question.option_b }}
-            </label>
+                <label>
+                    <input
+                        type="radio"
+                        name="question_{{ question.id }}"
+                        value="{{ option }}"
+                        data-question-id="{{ question.id }}"
+                        {% if answers.get(question.id) == option %}
+                            checked
+                        {% endif %}
+                    >
 
-            <label>
-                <input type="radio" name="question_{{ question.id }}" value="C">
-                C. {{ question.option_c }}
-            </label>
+                    {{ option }}.
+                    {{ question['option_' ~ option|lower] }}
+                </label>
 
-            <label>
-                <input type="radio" name="question_{{ question.id }}" value="D">
-                D. {{ question.option_d }}
-            </label>
+            {% endfor %}
         </div>
+
     {% endfor %}
 
     <button type="submit">Submit Quiz</button>
 </form>
 
 <script src="{{ url_for('static', filename='js/timer.js') }}"></script>
+
 <script>
+const saveUrl = {{ url_for(
+    'quiz.save_selection',
+    attempt_id=attempt.id
+)|tojson }};
+
+const saveStatus = document.getElementById("save-status");
+
+let pendingSave = Promise.resolve();
+
+document.querySelectorAll("input[type=radio]").forEach(input => {
+    input.addEventListener("change", function () {
+        const data = new URLSearchParams();
+
+        data.append("question_id", this.dataset.questionId);
+        data.append("selected_option", this.value);
+
+        saveStatus.textContent = "Saving answer...";
+
+        pendingSave = pendingSave.then(async () => {
+            const response = await fetch(saveUrl, {
+                method: "POST",
+                body: data
+            });
+
+            if (!response.ok) {
+                throw new Error("Save failed");
+            }
+
+            const result = await response.json();
+
+            if (result.status === "submitted") {
+                window.location.href =
+                    {{ url_for('student.dashboard')|tojson }};
+                return;
+            }
+
+            saveStatus.textContent = "Answer saved";
+        }).catch(() => {
+            saveStatus.textContent =
+                "Could not save answer. Try again.";
+        });
+    });
+});
+
+document.getElementById("quiz-form")
+    .addEventListener("submit", async function (event) {
+        event.preventDefault();
+        await pendingSave;
+        this.submit();
+    });
+
 startQuizTimer({{ seconds_left }});
 </script>
+
 {% endblock %}
