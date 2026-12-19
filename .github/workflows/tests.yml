@@ -14,7 +14,7 @@ jobs:
           python-version: '3.12'
       - name: Install dependencies
         run: pip install -r requirements.txt
-      - name: Run assessment tests
+      - name: Run tests
         run: python -m pytest tests -v -p no:cacheprovider
       - name: Build Docker image
         run: docker build -t quiz-system .
