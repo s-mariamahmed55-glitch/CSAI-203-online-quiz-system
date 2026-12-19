@@ -1,6 +1,4 @@
 
-import threading
-
 from flask import Flask, redirect, render_template, session, url_for
 
 from controllers.auth_controller import auth_bp
@@ -27,12 +25,14 @@ def start_expiry_worker(stop_event):
 
 def create_app(test_config=None):
     app = Flask(__name__)
+
     app.config["SECRET_KEY"] = "change-this-secret-key"
     if test_config:
         app.config.update(test_config)
 
-    DatabaseConnection().create_tables()
-    DatabaseConnection().add_sample_quiz()
+    db = DatabaseConnection()
+    db.create_tables()
+    db.add_sample_quiz()
 
     app.register_blueprint(auth_bp)
     app.register_blueprint(quiz_bp)
@@ -43,6 +43,7 @@ def create_app(test_config=None):
     def home():
         if "user_id" not in session:
             return redirect(url_for("auth.login"))
+
         return render_template("dashboard.html")
 
     return app
