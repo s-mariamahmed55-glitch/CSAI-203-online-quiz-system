@@ -1,146 +1,56 @@
-
-document.addEventListener("DOMContentLoaded", function () {
-
+function startQuizTimer(seconds, saveUrl) {
+    let remaining = Math.max(0, Number(seconds));
+    let interval = null;
     const timer = document.getElementById("timer");
-    const quizContainer = document.getElementById("quiz-container");
-    const submitButton = document.getElementById("submit-button");
+    const form = document.getElementById("quiz-form");
+    const questions = Array.from(document.querySelectorAll(".question"));
+    const previous = document.getElementById("previous");
+    const next = document.getElementById("next");
+    let current = 0;
+    let saving = Promise.resolve();
+    let submitting = false;
 
-    if (!timer || !quizContainer) {
-        return;
+    function showQuestion() {
+        questions.forEach(function (question, index) { question.hidden = index !== current; });
+        previous.hidden = current === 0;
+        next.hidden = current >= questions.length - 1;
+        document.getElementById("question-number").textContent = "Question " + (current + 1) + " of " + questions.length;
     }
-
-    const attemptId = quizContainer.dataset.attemptId;
-
-    let remainingSeconds = Number(timer.dataset.seconds);
-    let submitted = false;
-    let saveQueue = Promise.resolve();
-
-    async function saveAnswer(questionId, optionId) {
-
-        const response = await fetch(
-            `/quiz/${attemptId}/answer`,
-            {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json"
-                },
-                body: JSON.stringify({
-                    question_id: questionId,
-                    option_id: optionId
-                })
-            }
-        );
-
-        if (!response.ok) {
-            const data = await response.json();
-            throw new Error(data.error || "Could not save answer");
-        }
-    }
-
-    document.querySelectorAll(
-        'input[type="radio"]'
-    ).forEach(function (radio) {
-
-        radio.addEventListener("change", function () {
-
-            if (submitted) {
-                return;
-            }
-
-            const questionId = this.dataset.questionId;
-            const optionId = this.value;
-
-            // Save answers in order so the latest choice is not overwritten.
-            saveQueue = saveQueue
-                .then(() => saveAnswer(questionId, optionId))
-                .catch(error => {
-                    alert(error.message);
-                });
-
+    previous.addEventListener("click", function () { if (current > 0) current--; showQuestion(); });
+    next.addEventListener("click", function () { if (current < questions.length - 1) current++; showQuestion(); });
+    showQuestion();
+    form.querySelectorAll('input[type="radio"]').forEach(function (input) {
+        input.addEventListener("change", function () {
+            const data = new URLSearchParams({question_id: input.name.slice(9), selected_option: input.value});
+            saving = saving.then(function () { return fetch(saveUrl, {method: "POST", body: data}); });
         });
-
+    });
+    form.addEventListener("submit", function (event) {
+        if (!submitting) {
+            event.preventDefault();
+            submitting = true;
+            saving.finally(function () { form.submit(); });
+        }
     });
 
-    async function submitQuiz() {
-
-        if (submitted) {
-            return;
-        }
-
-        submitted = true;
-
-        if (submitButton) {
-            submitButton.disabled = true;
-        }
-
-        try {
-            // Wait for pending answer saves before submitting.
-            await saveQueue;
-
-            const response = await fetch(
-                `/quiz/${attemptId}/submit`,
-                {
-                    method: "POST"
-                }
-            );
-
-            const data = await response.json();
-
-            if (response.ok && data.redirect_url) {
-                window.location.href = data.redirect_url;
-            } else {
-                alert(data.error || "Submission failed");
-            }
-
-        } catch (error) {
-            alert("Could not submit the quiz. Please try again.");
-
-            submitted = false;
-
-            if (submitButton) {
-                submitButton.disabled = false;
-            }
-        }
-    }
-
     function updateTimer() {
-
-        const minutes = Math.floor(remainingSeconds / 60);
-        const seconds = remainingSeconds % 60;
+        const minutes = Math.floor(remaining / 60);
+        const seconds = remaining % 60;
 
         timer.textContent =
             String(minutes).padStart(2, "0") + ":" +
             String(seconds).padStart(2, "0");
 
-        if (remainingSeconds <= 0) {
-            submitQuiz();
+        if (remaining <= 0) {
+            clearInterval(interval);
+            form.requestSubmit();
             return;
         }
 
-        remainingSeconds--;
-    }
-
-    if (submitButton) {
-        submitButton.addEventListener("click", function () {
-
-            if (confirm("Are you sure you want to submit the quiz?")) {
-                submitQuiz();
-            }
-
-        });
+        remaining--;
     }
 
     updateTimer();
 
-    const timerInterval = setInterval(function () {
-
-        if (submitted) {
-            clearInterval(timerInterval);
-            return;
-        }
-
-        updateTimer();
-
-    }, 1000);
-
-});
+    interval = setInterval(updateTimer, 1000);
+}

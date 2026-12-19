@@ -1,20 +1,29 @@
-from core.database import DatabaseConnection
-from models.user import User
+"""User persistence operations."""
+
+from models import get_connection
 
 
 class UserRepository:
-    def create(self, name, email, password_hash, role):
-        connection = DatabaseConnection().get_connection()
-        cursor = connection.cursor()
-        cursor.execute("INSERT INTO users (name, email, password_hash, role) VALUES (?, ?, ?, ?)",
-                       (name, email, password_hash, role))
-        connection.commit()
-        user_id = cursor.lastrowid
-        connection.close()
-        return user_id
-
     def get_by_email(self, email):
-        connection = DatabaseConnection().get_connection()
-        row = connection.execute("SELECT * FROM users WHERE email = ?", (email,)).fetchone()
-        connection.close()
-        return User(**dict(row)) if row else None
+        db = get_connection()
+        try:
+            return db.execute(
+                "SELECT * FROM users WHERE email = ?", (email,)
+            ).fetchone()
+        finally:
+            db.close()
+
+    def create(self, name, email, password_hash, role):
+        db = get_connection()
+        try:
+            cursor = db.execute(
+                """
+                INSERT INTO users (name, email, password_hash, role)
+                VALUES (?, ?, ?, ?)
+                """,
+                (name, email, password_hash, role),
+            )
+            db.commit()
+            return cursor.lastrowid
+        finally:
+            db.close()

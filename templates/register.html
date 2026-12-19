@@ -1,16 +1,99 @@
-{% extends "base.html" %}
-{% block content %}
-<h2>Create Account</h2>
-<form method="post">
-  <label>Name</label><input type="text" name="name" required>
-  <label>Email</label><input type="email" name="email" required>
-  <label>Password</label><input type="password" name="password" required>
-  <label>Role</label>
-  <select name="role" required>
-    <option value="student">Student</option>
-    <option value="instructor">Instructor</option>
-  </select>
-  <button type="submit">Register</button>
-</form>
-<p>Already registered? <a href="{{ url_for('auth.login') }}">Login</a></p>
-{% endblock %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Create Account</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f1f5f9;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+        }
+
+        .register-box {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            width: 85%;
+            max-width: 380px;
+            text-align: center;
+        }
+
+        h1 {
+            color: #1e3a8a;
+        }
+
+        input, select {
+            box-sizing: border-box;
+            width: 100%;
+            padding: 12px;
+            margin: 10px 0;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            font-size: 15px;
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            background: #2563eb;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        a {
+            color: #2563eb;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="register-box">
+        <h1>Create Account</h1>
+        <p>Join the Online Quiz System</p>
+        {% with messages = get_flashed_messages() %}
+        {% if messages %}
+            {% for message in messages %}
+                    <p style="color: red;">
+                        {{ message }}
+                    </p>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+        <form action="/register" method="POST">
+            <input type="text" name="name"
+                   placeholder="Full Name" required>
+
+            <input type="email" name="email"
+                   placeholder="Email Address" required>
+
+            <input type="password" name="password"
+                   placeholder="Password" required>
+
+            <select name="role" required>
+                <option value="student">Student</option>
+                <option value="teacher">Teacher</option>
+            </select>
+
+            <input type="text" name="teacher_code"
+                   placeholder="Teacher code (teachers only)">
+
+            <button type="submit">Create Account</button>
+        </form>
+
+        <p>Already have an account?
+            <a href="/login">Login</a>
+        </p>
+
+        <a href="/">Back to Home</a>
+    </div>
+
+</body>
+</html>

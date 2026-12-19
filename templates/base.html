@@ -1,26 +1,45 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Online Quiz System</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Online Quiz System{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 <body>
-  <header>
-    <h1>Online Quiz &amp; Auto-Grading System</h1>
-    {% if session.get('user_id') %}
-      <p>Welcome, {{ session.get('name') }} ({{ session.get('role') }})</p>
-      <form action="{{ url_for('auth.logout') }}" method="post">
-        <button type="submit">Logout</button>
-      </form>
-    {% endif %}
-  </header>
-  <main>
-    {% with messages = get_flashed_messages() %}
-      {% for message in messages %}<p class="message">{{ message }}</p>{% endfor %}
-    {% endwith %}
-    {% block content %}{% endblock %}
-  </main>
+    <nav class="navbar">
+        <a href="{{ url_for('auth.index') }}">Quiz System</a>
+
+        <div>
+            {% if session.get('user_id') %}
+                {% if session.get('role') == 'teacher' %}
+                    <a href="{{ url_for('teacher.dashboard') }}">Dashboard</a>
+                    <a href="{{ url_for('banks.manage_banks') }}">Question Banks</a>
+                {% else %}
+                    <a href="{{ url_for('student.dashboard') }}">Dashboard</a>
+                    <a href="{{ url_for('banks.assessments') }}">Assessments</a>
+                {% endif %}
+                <a href="{{ url_for('profile.view_results') }}">Results</a>
+                <span>{{ session.get('name') }}</span>
+                <a href="{{ url_for('profile.view_profile') }}">Profile</a>
+                <a href="{{ url_for('auth.logout') }}">Logout</a>
+            {% else %}
+                <a href="{{ url_for('auth.login') }}">Login</a>
+                <a href="{{ url_for('auth.register') }}">Register</a>
+            {% endif %}
+        </div>
+    </nav>
+
+    <main class="container">
+        {% with messages = get_flashed_messages() %}
+            {% if messages %}
+                {% for message in messages %}
+                    <div class="message">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+    </main>
 </body>
 </html>

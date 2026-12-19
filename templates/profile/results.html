@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h2>Quiz Results</h2>
+
+{% if results %}
+<table border="1" cellpadding="8" cellspacing="0">
+    <thead>
+        <tr>
+            <th>Quiz</th>
+            {% if user.role == 'teacher' %}
+            <th>Student</th>
+            {% endif %}
+            <th>Score</th>
+            <th>Status</th>
+            <th>Submitted</th>
+            <th>Feedback</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for row in results %}
+        <tr>
+            <td>{% if user.role == 'student' and row.status == 'submitted' %}<a href="{{ url_for('profile.view_result', attempt_id=row.id) }}">{{ row.quiz_title }}</a>{% else %}{{ row.quiz_title }}{% endif %}</td>
+            {% if user.role == 'teacher' %}
+            <td>{{ row.student_name }}</td>
+            {% endif %}
+            <td>{{ row.score }}</td>
+            <td>{{ row.status }}</td>
+            <td>{{ row.submitted_at or '-' }}</td>
+            <td>
+                {% if user.role == 'teacher' %}
+                <form method="POST" action="{{ url_for('profile.add_feedback', attempt_id=row.id) }}">
+                    <input type="text" name="feedback" value="{{ row.feedback or '' }}" placeholder="Add feedback...">
+                    <button type="submit">Save</button>
+                </form>
+                {% else %}
+                {{ row.feedback or 'No feedback yet' }}
+                {% endif %}
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<p>No results found.</p>
+{% endif %}
+
+<p><a href="{{ url_for('profile.view_profile') }}">Back to Profile</a></p>
+{% endblock %}

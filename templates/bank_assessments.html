@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Question-bank assessments</h1>
+{% for bank in banks %}
+  <h2>{{ bank.title }}</h2>
+  <p>{{ bank.description or '' }} ({{ bank.duration }} minutes)</p>
+  <form method="post" action="{{ url_for('banks.start_assessment', bank_id=bank.id) }}"><button type="submit">Start Assessment</button></form>
+{% else %}<p>No question-bank assessments available.</p>{% endfor %}
+{% endblock %}

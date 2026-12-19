@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+
+{% block title %}Saved Quizzes{% endblock %}
+
+{% block content %}
+
+<h1>My Saved Quizzes</h1>
+
+{% for quiz in quizzes %}
+
+<div class="quiz-card">
+
+    <h3>{{ quiz.title }}</h3>
+
+    <p>{{ quiz.description }}</p>
+
+    <p>Duration: {{ quiz.duration }} minutes</p>
+
+    <form method="POST"
+          action="{{ url_for('quiz.start_quiz', quiz_id=quiz.id) }}">
+
+        <button type="submit">Start Quiz</button>
+
+    </form>
+
+    <form method="POST"
+          action="{{ url_for('student.unsave_quiz', quiz_id=quiz.id) }}">
+
+        <button type="submit">Remove Quiz</button>
+
+    </form>
+
+</div>
+
+{% else %}
+
+<p>You have no saved quizzes.</p>
+
+{% endfor %}
+
+<p>
+    <a href="{{ url_for('student.dashboard') }}">
+        Back to Dashboard
+    </a>
+</p>
+
+{% endblock %}

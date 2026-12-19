@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Grade Report: {{ quiz.title }}</h1>
+<a class="button" href="{{ url_for('teacher.export_grade_report', quiz_id=quiz.id) }}">Download CSV</a>
+<h2>Student scores</h2>
+<ul>{% for attempt in attempts %}<li>{{ attempt.name }}: {{ attempt.score }}</li>{% else %}<li>No submitted attempts yet.</li>{% endfor %}</ul>
+<h2>Score distribution</h2>
+<ul>{% for item in distribution %}<li>Score {{ item.score }}: {{ item.total }} attempt(s)</li>{% else %}<li>No scores yet.</li>{% endfor %}</ul>
+<a href="{{ url_for('teacher.dashboard') }}">Back to dashboard</a>
+{% endblock %}
