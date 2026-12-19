@@ -1,4 +1,4 @@
-# Database schema and seed data
+# Database schema
 
 The project uses SQLite. The file is `quiz_system.db` in the project folder,
 or whatever `DATABASE_PATH` points to. Tables are created automatically on
