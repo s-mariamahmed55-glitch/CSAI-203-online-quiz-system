@@ -75,7 +75,6 @@ def initialize_database():
         );
 
         CREATE TABLE IF NOT EXISTS attempts (
-            score INTEGER DEFAULT 0,
             feedback TEXT,
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             user_id INTEGER NOT NULL,
