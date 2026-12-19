@@ -1,5 +1,5 @@
 from flask import Blueprint, render_template, request, redirect
-from flask import url_for, flash, session, abort
+from flask import url_for, flash, session
 
 from models import get_connection
 from controllers.teacher import teacher_required
@@ -119,69 +119,5 @@ def add_bank_question(bank_id):
 
         flash("Question added to the bank.", "success")
         return redirect(url_for("banks.manage_banks"))
-    finally:
-        db.close()
-
-
-@banks_bp.route("/banks/<int:bank_id>/make-available", methods=["POST"])
-@teacher_required
-def make_available(bank_id):
-    db = get_connection()
-    try:
-        bank = db.execute("SELECT * FROM question_banks WHERE id = ? AND owner_id = ?", (bank_id, session["user_id"])).fetchone()
-        if bank is None:
-            abort(404)
-        duration = request.form.get("duration", default=15, type=int)
-        count = db.execute("SELECT COUNT(*) FROM question_bank_questions WHERE bank_id = ?", (bank_id,)).fetchone()[0]
-        if not duration or duration <= 0 or not count:
-            flash("Add questions and enter a positive duration.", "error")
-        else:
-            db.execute("UPDATE question_banks SET available = 1, duration = ? WHERE id = ?", (duration, bank_id))
-            db.commit()
-            flash("Question bank available to students.", "success")
-        return redirect(url_for("banks.manage_banks"))
-    finally:
-        db.close()
-
-
-@banks_bp.route("/assessments")
-def assessments():
-    if session.get("role") != "student":
-        abort(403)
-    db = get_connection()
-    try:
-        banks = db.execute("SELECT * FROM question_banks WHERE available = 1").fetchall()
-        return render_template("bank_assessments.html", banks=banks)
-    finally:
-        db.close()
-
-
-@banks_bp.route("/banks/<int:bank_id>/start", methods=["POST"])
-def start_assessment(bank_id):
-    if session.get("role") != "student":
-        abort(403)
-    db = get_connection()
-    try:
-        db.execute("BEGIN IMMEDIATE")
-        bank = db.execute("SELECT * FROM question_banks WHERE id = ? AND available = 1", (bank_id,)).fetchone()
-        if bank is None:
-            abort(404)
-        active = db.execute("""SELECT q.id FROM quizzes q JOIN attempts a ON a.quiz_id = q.id
-                               WHERE q.bank_id = ? AND q.assessment_student_id = ? AND a.status = 'in_progress'""", (bank_id, session["user_id"])).fetchone()
-        if active:
-            quiz_id = active["id"]
-        else:
-            questions = db.execute("""SELECT q.* FROM questions q JOIN question_bank_questions bq ON bq.question_id = q.id
-                                      WHERE bq.bank_id = ?""", (bank_id,)).fetchall()
-            if not questions:
-                abort(404)
-            cursor = db.execute("""INSERT INTO quizzes (teacher_id, title, duration, published, bank_id, assessment_student_id)
-                                   VALUES (?, ?, ?, 1, ?, ?)""", (bank["owner_id"], bank["title"], bank["duration"], bank_id, session["user_id"]))
-            quiz_id = cursor.lastrowid
-            for question in questions:
-                db.execute("""INSERT INTO questions (quiz_id, question_text, option_a, option_b, option_c, option_d, correct_answer)
-                              VALUES (?, ?, ?, ?, ?, ?, ?)""", (quiz_id, question["question_text"], question["option_a"], question["option_b"], question["option_c"], question["option_d"], question["correct_answer"]))
-        db.commit()
-        return redirect(url_for("quiz.start_quiz", quiz_id=quiz_id), code=307)
     finally:
         db.close()

@@ -2,9 +2,44 @@
 {% block title %}Student Dashboard{% endblock %}
 
 {% block content %}
-<p><a href="{{ url_for('banks.assessments') }}">Take a question-bank assessment</a></p>
 <h1>Student Dashboard</h1>
 <h2>Available Published Quizzes</h2>
+
+<div class="form-card">
+    <form action="{{ url_for('student.dashboard') }}" method="GET">
+        <label>Search quizzes by title</label>
+        <input type="text" name="q" value="{{ term }}"
+               placeholder="Type part of the quiz title">
+
+        <label>Minimum duration (minutes)</label>
+        <input type="text" name="min_duration" value="{{ raw_min }}"
+               placeholder="for example 5">
+
+        <label>Maximum duration (minutes)</label>
+        <input type="text" name="max_duration" value="{{ raw_max }}"
+               placeholder="for example 20">
+
+        <button type="submit">Search</button>
+
+        {% if filtered %}
+            <a class="button secondary" href="{{ url_for('student.dashboard') }}">
+                Show all
+            </a>
+        {% endif %}
+    </form>
+</div>
+
+{% for error in errors %}
+    <div class="message error-message">{{ error }}</div>
+{% endfor %}
+
+{% if term %}
+    <p>Results for: <strong>{{ term }}</strong></p>
+{% endif %}
+
+{% if not errors and (min_duration != "" or max_duration != "") %}
+    <p>Filtered by duration: <strong>{{ duration_label }}</strong></p>
+{% endif %}
 
 {% for quiz in quizzes %}
     <div class="quiz-card">
@@ -19,6 +54,25 @@
         </form>
     </div>
 {% else %}
-    <p>No published quizzes are available.</p>
+    {% if errors %}
+        <div class="message">
+            Fix the duration values above to see results.
+        </div>
+    {% elif term and (min_duration != "" or max_duration != "") %}
+        <div class="message">
+            No published quizzes match "{{ term }}" with a duration
+            {{ duration_label }}.
+        </div>
+    {% elif min_duration != "" or max_duration != "" %}
+        <div class="message">
+            No published quizzes have a duration {{ duration_label }}.
+        </div>
+    {% elif term %}
+        <div class="message">
+            No published quizzes match "{{ term }}". Try another word.
+        </div>
+    {% else %}
+        <p>No published quizzes are available.</p>
+    {% endif %}
 {% endfor %}
 {% endblock %}

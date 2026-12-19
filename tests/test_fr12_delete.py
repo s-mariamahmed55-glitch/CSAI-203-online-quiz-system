@@ -1,24 +1,4 @@
 import models
-import pytest
-
-from app import create_app
-
-
-@pytest.fixture
-def client(tmp_path, monkeypatch):
-    database_file = tmp_path / "test.db"
-    monkeypatch.setattr(models, "DATABASE", database_file)
-
-    models.initialize_database()
-
-    app = create_app({
-        "TESTING": True,
-        "SECRET_KEY": "test-secret",
-        "TEACHER_REGISTRATION_CODE": "test-teacher-code"
-    })
-
-    with app.test_client() as client:
-        yield client
 
 
 def register(client, name, email, role, teacher_code=""):

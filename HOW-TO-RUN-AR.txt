@@ -1,0 +1,89 @@
+CSAI 203 - Online Quiz System - شغل أحمد (FR4 / FR13 / FR14 / FR12 / FR21 / FR22)
+دليل التشغيل في صفحة واحدة - النسخة الأخيرة
+================================================================
+
+إيه اللي في المشروع
+- مشروع واحد نضيف شغال، الراوتس مقسمة على Blueprints ومتسجلة في مكان واحد.
+- FR4 (Quiz duration): المدرس بيدخل دقايق موجبة، بتتخزن، وبتتطبق لما الطالب يبدأ.
+- FR13 (Publish): داشبورد للمدرس، مفيش نشر من غير سؤال، والتعديل بعد النشر ممنوع.
+- FR14 (Take quiz): الطالب بيشوف المنشور بس، Start بيعمل attempt وبيسجل وقت البداية، والتايمر بيعد.
+- FR12 (Delete): المدرس يمسح كويز/سؤال/بنك أسئلة بيملكه، في تحقق ملكية، والسؤال اللي طالب جاوب
+  عليه مايتحذفش، وحذف الكويز بيشيل محاولاته وإجاباته.
+- FR21 (Search): بحث بالعنوان في داشبورد الطالب، ورسالة واضحة لو مفيش نتيجة.
+- FR22 (Duration filter): خانتين للحد الأدنى والأعلى للمدة، بيشتغلوا مع البحث، وبيتحققوا
+  (أرقام صحيحة، مفيش سالب، الأدنى مش أكبر من الأعلى) ورسالة خطأ واضحة لو القيمة غلط.
+- Application factory: create_app(config_name) بتلات إعدادات (development / testing / production).
+
+خطوات التشغيل على الكمبيوتر
+----------------------------------------------------------------
+1) فك ضغط الفايل. هتلاقي فولدر اسمه CSAI203-ahmed-clean.
+
+2) نزّل Python من python.org لو مش متسطّب.
+   مهم: في أول شاشة علّم على "Add Python to PATH" وبعدين Install Now.
+   هتشوف: Setup was successful.
+
+3) افتح الفولدر، وفي شريط المسار فوق اكتب cmd واضغط Enter.
+
+4) اكتب:  pip install -r requirements.txt   واضغط Enter
+   هتشوف في الآخر: Successfully installed Flask-3.1.2 Werkzeug-3.1.3 pytest-8.3.5 python-dotenv-1.0.1
+
+5) (اختياري) اكتب:  python seed.py   واضغط Enter
+   هتشوف: Seeded: teacher: teacher@example.com / pass1234
+
+6) اكتب:  python app.py   واضغط Enter
+   هتشوف: Debug mode: on  و  Running on http://127.0.0.1:5000
+   سيب النافذة مفتوحة.
+
+7) افتح المتصفح واكتب:  http://127.0.0.1:5000
+
+8) اعمل حساب مدرس: Create Account → الاسم والإيميل والباسورد → اختار Teacher →
+   في Teacher code اكتب  teacher-demo-203  → Create Account → ادخل.
+
+9) اعمل كويزات: Title + Duration (اعمل واحد 5 دقايق، وواحد 20، وواحد 45) →
+   ضيف سؤال لكل واحد → Publish. واعمل كويز رابع وسيبه من غير نشر (عشان تشوف إنه مش بيظهر للطالب).
+
+10) جرّب FR12: Delete Quiz / Delete Question / بنك أسئلة من لينك Question Banks.
+
+11) جرّب FR21 (البحث): اعمل حساب طالب، وفي Student Dashboard اكتب جزء من العنوان → Search.
+    كلمة مش موجودة → No published quizzes match "..." . Try another word.
+
+12) جرّب FR22 (فلتر المدة): في نفس الصفحة اكتب في Minimum duration مثلاً 10
+    وفي Maximum duration مثلاً 30 → Search → هيظهر الكويز اللي مدته بين 10 و30 بس،
+    وفوق النتيجة مكتوب: Filtered by duration: between 10 and 30 minutes.
+    - لو كتبت 100 في الحد الأدنى: No published quizzes have a duration of 100 minutes or more.
+    - لو كتبت ten: Minimum duration must be a whole number of minutes. ومفيش نتايج لحد ما تصلح.
+    - لو كتبت -5: Maximum/Minimum duration cannot be negative.
+    - لو الحد الأدنى 30 والأعلى 5: Minimum duration cannot be greater than maximum duration.
+    - البحث والمدة بيشتغلوا مع بعض: اكتب Pyth في البحث و 10 في الحد الأدنى.
+
+13) جرّب الطالب: Start Quiz → التايمر بيعد → اختار إجابة → Submit Quiz → score is 1/1.
+
+الإعدادات (Application factory)
+----------------------------------------------------------------
+- python app.py → بيشتغل على development (debug شغال، داتابيز quiz_system.db في الفولدر).
+- الاختبارات بتشتغل على testing (داتابيز مؤقتة جديدة كل مرة، TESTING = True).
+- production: لازم SECRET_KEY من البيئة، والدebug مقفول:
+  Windows:  set SECRET_KEY=put-a-long-random-string  ثم  set APP_CONFIG=production  ثم  python app.py
+- الشرح الكامل في docs/APP-FACTORY.md.
+
+تشغيل Docker
+----------------------------------------------------------------
+1) docker build -t csai203-quiz .
+2) docker run -e SECRET_KEY="put-a-long-random-string" -p 5000:5000 csai203-quiz
+3) افتح http://127.0.0.1:5000
+   (لو نسيت SECRET_KEY الحاوية هتطلع رسالة إنه مطلوب في production)
+لو عايز الداتابيز تفضل بعد ما تقفل الحاوية:
+docker run -e SECRET_KEY="put-a-long-random-string" -p 5000:5000 -v quizdata:/app/data csai203-quiz
+
+الاختبارات
+----------------------------------------------------------------
+python -m pytest tests -q
+هتشوف: 43 passed
+(test_phase4 للـ FR4/FR13/FR14، test_fr12_delete للمسح والملكية، test_fr21_search للبحث،
+test_fr22_filter لفلتر المدة، test_config للإعدادات التلاتة)
+
+لو حصلت مشكلة
+- "Address already in use": اكتب taskkill /F /IM python.exe وبعدين شغّل python app.py تاني.
+- "python is not recognized": Python مش متعلم على PATH، أعد التنصيب وعلّم على Add Python to PATH.
+- عايز تبدأ من الأول: امسح ملف quiz_system.db وشغّل python app.py تاني.
+- عايز تقفل الموقع: في النافذة السودة اضغط Ctrl + C.

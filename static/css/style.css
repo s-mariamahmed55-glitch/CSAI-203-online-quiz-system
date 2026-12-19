@@ -99,6 +99,11 @@ button:hover, .button:hover {
     margin-bottom: 15px;
 }
 
+.error-message {
+    background: #fde2e1;
+    color: #7a1c14;
+}
+
 .status {
     display: inline-block;
     padding: 6px 10px;

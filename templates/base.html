@@ -15,13 +15,8 @@
                 {% if session.get('role') == 'teacher' %}
                     <a href="{{ url_for('teacher.dashboard') }}">Dashboard</a>
                     <a href="{{ url_for('banks.manage_banks') }}">Question Banks</a>
-                {% else %}
-                    <a href="{{ url_for('student.dashboard') }}">Dashboard</a>
-                    <a href="{{ url_for('banks.assessments') }}">Assessments</a>
                 {% endif %}
-                <a href="{{ url_for('profile.view_results') }}">Results</a>
                 <span>{{ session.get('name') }}</span>
-                <a href="{{ url_for('profile.view_profile') }}">Profile</a>
                 <a href="{{ url_for('auth.logout') }}">Logout</a>
             {% else %}
                 <a href="{{ url_for('auth.login') }}">Login</a>

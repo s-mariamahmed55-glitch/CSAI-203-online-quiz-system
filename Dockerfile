@@ -12,11 +12,13 @@ COPY . .
 
 ENV HOST=0.0.0.0 \
     PORT=5000 \
-    FLASK_DEBUG=0 \
+    APP_CONFIG=production \
     DATABASE_PATH=/app/data/quiz_system.db
 
 RUN mkdir -p /app/data
 
 EXPOSE 5000
 
+# The production configuration refuses to start without SECRET_KEY,
+# so pass it at run time:  docker run -e SECRET_KEY=... -p 5000:5000 csai203-quiz
 CMD ["python", "app.py"]
