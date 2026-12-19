@@ -8,22 +8,51 @@
 </head>
 <body>
     <nav class="navbar">
-        <a href="{{ url_for('auth.index') }}">Quiz System</a>
+    <a href="{{ url_for('auth.index') }}">Quiz System</a>
 
-        <div>
-            {% if session.get('user_id') %}
-                {% if session.get('role') == 'teacher' %}
-                    <a href="{{ url_for('teacher.dashboard') }}">Dashboard</a>
-                    <a href="{{ url_for('banks.manage_banks') }}">Question Banks</a>
-                {% endif %}
-                <span>{{ session.get('name') }}</span>
-                <a href="{{ url_for('auth.logout') }}">Logout</a>
+    <div>
+        {% if session.get('user_id') %}
+
+            {% if session.get('role') == 'teacher' %}
+
+                <a href="{{ url_for('teacher.dashboard') }}">
+                    Dashboard
+                </a>
+
+                <a href="{{ url_for('banks.manage_banks') }}">
+                    Question Banks
+                </a>
+
             {% else %}
-                <a href="{{ url_for('auth.login') }}">Login</a>
-                <a href="{{ url_for('auth.register') }}">Register</a>
+
+                <a href="{{ url_for('student.dashboard') }}">
+                    Dashboard
+                </a>
+
             {% endif %}
-        </div>
-    </nav>
+
+            <a href="{{ url_for('profile.view_profile') }}">
+                My Profile
+            </a>
+
+            <a href="{{ url_for('profile.view_results') }}">
+                Results
+            </a>
+
+            <span>{{ session.get('name') }}</span>
+
+            <a href="{{ url_for('auth.logout') }}">
+                Logout
+            </a>
+
+        {% else %}
+
+            <a href="{{ url_for('auth.login') }}">Login</a>
+            <a href="{{ url_for('auth.register') }}">Register</a>
+
+        {% endif %}
+    </div>
+</nav>
 
     <main class="container">
         {% with messages = get_flashed_messages() %}
