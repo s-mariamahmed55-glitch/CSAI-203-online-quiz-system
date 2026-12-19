@@ -2,7 +2,7 @@ from datetime import datetime, timedelta
 from functools import wraps
 
 from flask import Blueprint, render_template, request, redirect
-from flask import url_for, flash, session
+from flask import url_for, flash, session, jsonify
 
 from models import get_connection
 
@@ -41,6 +41,65 @@ def remaining_seconds(attempt, duration):
     remaining = (end_time - datetime.now()).total_seconds()
 
     return max(0, int(remaining))
+
+def save_answer(db, attempt_id, question_id, selected):
+    existing = db.execute(
+        """
+        SELECT id FROM answers
+        WHERE attempt_id = ? AND question_id = ?
+        """,
+        (attempt_id, question_id)
+    ).fetchone()
+
+    if existing:
+        db.execute(
+            """
+            UPDATE answers
+            SET selected_option = ?
+            WHERE attempt_id = ? AND question_id = ?
+            """,
+            (selected, attempt_id, question_id)
+        )
+    else:
+        db.execute(
+            """
+            INSERT INTO answers
+            (attempt_id, question_id, selected_option)
+            VALUES (?, ?, ?)
+            """,
+            (attempt_id, question_id, selected)
+        )
+
+
+def grade_attempt(db, attempt_id):
+    score = db.execute(
+        """
+        SELECT COUNT(DISTINCT q.id) AS score
+        FROM answers a
+        JOIN questions q ON q.id = a.question_id
+        JOIN attempts t ON t.id = a.attempt_id
+        WHERE a.attempt_id = ?
+        AND q.quiz_id = t.quiz_id
+        AND a.selected_option = q.correct_answer
+        """,
+        (attempt_id,)
+    ).fetchone()["score"]
+
+    db.execute(
+        """
+        UPDATE attempts
+        SET score = ?, submitted_at = ?, status = 'submitted'
+        WHERE id = ? AND status = 'in_progress'
+        """,
+        (
+            score,
+            datetime.now().isoformat(timespec="seconds"),
+            attempt_id
+        )
+    )
+
+    db.commit()
+    return score
 
 
 @quiz_bp.route("/quiz/<int:quiz_id>/start", methods=["POST"])
@@ -115,18 +174,15 @@ def take_quiz(attempt_id):
         )
 
         if seconds_left <= 0:
-            db.execute(
-                """
-                UPDATE attempts
-                SET submitted_at = ?, status = 'expired'
-                WHERE id = ?
-                """,
-                (
-                    datetime.now().isoformat(timespec="seconds"),
-                    attempt_id
-                )
+            score = grade_attempt(db, attempt_id)
+
+            flash(
+                f"Time is over. Your saved answers "
+                f"have been graded. Score: {score}.",
+                "success"
             )
-            db.commit()
+
+            return redirect(url_for("student.dashboard"))
 
             flash("Time is over. Your attempt has expired.", "error")
             return redirect(url_for("student.dashboard"))
