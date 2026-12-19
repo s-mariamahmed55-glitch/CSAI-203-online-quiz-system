@@ -143,51 +143,13 @@ def take_quiz(attempt_id):
         ).fetchall()
 
         if request.method == "POST":
-            score = 0
-            selected_answers = {}
-
             for question in questions:
                 selected = request.form.get(
                     f"question_{question['id']}", ""
                 ).strip().upper()
-                selected_answers[question["id"]] = selected
-
-                correct = db.execute(
-                    """
-                    SELECT correct_answer
-                    FROM questions
-                    WHERE id = ? AND quiz_id = ?
-                    """,
-                    (question["id"], attempt["quiz_id"])
-                ).fetchone()
-
-                if correct and selected == correct["correct_answer"]:
-                    score += 1
-
-            for question_id, selected in selected_answers.items():
-                db.execute(
-                    """
-                    INSERT INTO answers
-                    (attempt_id, question_id, selected_option)
-                    VALUES (?, ?, ?)
-                    """,
-                    (attempt_id, question_id, selected or None)
-                )
-
-            submitted_at = datetime.now().isoformat(timespec="seconds")
-
-            db.execute(
-                """
-                UPDATE attempts
-                SET submitted_at = ?, score = ?, status = 'submitted'
-                WHERE id = ? AND user_id = ?
-                """,
-                (
-                    submitted_at, score,
-                    attempt_id, session["user_id"]
-                )
-            )
-            db.commit()
+                if selected in ("A", "B", "C", "D"):
+                    save_answer(db, attempt_id, question["id"], selected)
+            score = grade_attempt(db, attempt_id)
 
             flash(
                 f"Quiz submitted. Your score is {score}/{len(questions)}.",
@@ -195,11 +157,39 @@ def take_quiz(attempt_id):
             )
             return redirect(url_for("student.dashboard"))
 
+        answers = {row["question_id"]: row["selected_option"] for row in db.execute("SELECT question_id, selected_option FROM answers WHERE attempt_id = ?", (attempt_id,)).fetchall()}
         return render_template(
             "take_quiz.html",
             attempt=attempt,
             questions=questions,
-            seconds_left=seconds_left
+            seconds_left=seconds_left,
+            answers=answers
         )
+    finally:
+        db.close()
+
+
+@quiz_bp.route("/attempt/<int:attempt_id>/answer", methods=["POST"])
+@student_required
+def save_selection(attempt_id):
+    db = get_connection()
+    try:
+        attempt = db.execute("""SELECT a.*, q.duration FROM attempts a JOIN quizzes q ON q.id = a.quiz_id
+                                WHERE a.id = ? AND a.user_id = ?""", (attempt_id, session["user_id"])).fetchone()
+        if attempt is None:
+            return jsonify({"error": "Attempt not found"}), 404
+        if attempt["status"] != "in_progress":
+            return jsonify({"status": "submitted"})
+        if remaining_seconds(attempt, attempt["duration"]) <= 0:
+            grade_attempt(db, attempt_id)
+            return jsonify({"status": "submitted"})
+        question_id = request.form.get("question_id", type=int)
+        selected = request.form.get("selected_option")
+        question = db.execute("SELECT id FROM questions WHERE id = ? AND quiz_id = ?", (question_id, attempt["quiz_id"])).fetchone()
+        if question is None or selected not in ("A", "B", "C", "D"):
+            return jsonify({"error": "Invalid answer"}), 400
+        save_answer(db, attempt_id, question_id, selected)
+        db.commit()
+        return jsonify({"status": "active"})
     finally:
         db.close()

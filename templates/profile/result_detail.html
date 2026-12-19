@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Quiz Result: {{ attempt.title }}</h1>
+<p>Number of questions: {{ answers|length }}</p>
+<p>Correct answers: {{ attempt.score }}</p>
+<p>Total score: {{ attempt.score }} / {{ answers|length }}</p>
+{% for answer in answers %}
+  <p>{{ loop.index }}. {{ answer.question_text }}<br>
+  Your answer: {{ answer.selected_option or 'Not answered' }}<br>
+  Correct answer: {{ answer.correct_answer }}</p>
+{% endfor %}
+<p>Feedback: {{ attempt.feedback or 'No feedback yet' }}</p>
+<a href="{{ url_for('profile.view_results') }}">Back to results</a>
+{% endblock %}
